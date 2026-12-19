@@ -1,0 +1,14 @@
+{% comment %}Reusable semantic status badge with explicit label{% endcomment %}
+{% if status == 'PENDING' or status == 'PENDING_REVIEW' or status == 'CLAIM_PENDING' or status == 'UNDER_REVIEW' or status == 'PENDING_CONFIRMATION' %}
+  <span class="status-tag status-pending">{{ label }}</span>
+{% elif status == 'FOUND' or status == 'FOUND_BY_AO' or status == 'FOUND_BY_CCTV' or status == 'ITEM_FOUND' or status == 'APPROVED' or status == 'RECOVERED' or status == 'COMPLETED' or status == 'VERIFIED' %}
+  <span class="status-tag status-success">{{ label }}</span>
+{% elif status == 'AVAILABLE' or status == 'ACCEPTED' or status == 'HANDOVER_PENDING' %}
+  <span class="status-tag status-teal">{{ label }}</span>
+{% elif status == 'EXPIRED' or status == 'REJECTED' or status == 'DISPUTED' or status == 'BLOCKED' %}
+  <span class="status-tag status-danger">{{ label }}</span>
+{% elif status == 'AO_INVESTIGATING' or status == 'IN_PROGRESS' or status == 'FOOTAGE_REVIEWED' or status == 'CCTV_REQUESTED' or status == 'MORE_INFO' %}
+  <span class="status-tag status-active">{{ label }}</span>
+{% else %}
+  <span class="status-tag status-neutral">{{ label }}</span>
+{% endif %}

@@ -1,0 +1,151 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Report Found Item · FindIt{% endblock %}
+{% block page_title %}Report Found Item{% endblock %}
+{% block page_subtitle %}{% if campus %}{{ campus.name }} ({{ campus.code }}){% else %}Campus Found Item{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-8">
+    <div class="findit-surface p-4">
+      <form method="post" enctype="multipart/form-data" data-loading-btn novalidate>
+        {% csrf_token %}
+        {% if form.errors %}
+          <div class="alert alert-danger mb-4" role="alert">
+            <div class="fw-semibold mb-1">Please review the highlighted fields below:</div>
+            {% if form.non_field_errors %}
+              <div class="small mb-1">{{ form.non_field_errors|striptags }}</div>
+            {% endif %}
+            <ul class="mb-0 small">
+              {% for field in form %}
+                {% for error in field.errors %}
+                  <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="findit-form-section">
+          <div class="findit-form-section-title">1. Item Details</div>
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label for="{{ form.title.id_for_label }}" class="form-label small fw-semibold">{{ form.title.label }} *</label>
+              {{ form.title }}
+              {% if form.title.errors %}<div class="invalid-feedback d-block">{{ form.title.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-5">
+              <label for="{{ form.category.id_for_label }}" class="form-label small fw-semibold">{{ form.category.label }} *</label>
+              {{ form.category }}
+              {% if form.category.errors %}<div class="invalid-feedback d-block">{{ form.category.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.description.id_for_label }}" class="form-label small fw-semibold">{{ form.description.label }} *</label>
+              {{ form.description }}
+              {% if form.description.errors %}<div class="invalid-feedback d-block">{{ form.description.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.color.id_for_label }}" class="form-label small fw-semibold">{{ form.color.label }}</label>
+              {{ form.color }}
+              {% if form.color.errors %}<div class="invalid-feedback d-block">{{ form.color.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.brand.id_for_label }}" class="form-label small fw-semibold">{{ form.brand.label }}</label>
+              {{ form.brand }}
+              {% if form.brand.errors %}<div class="invalid-feedback d-block">{{ form.brand.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.identifying_features.id_for_label }}" class="form-label small fw-semibold">{{ form.identifying_features.label }}</label>
+              {{ form.identifying_features }}
+              {% if form.identifying_features.errors %}<div class="invalid-feedback d-block">{{ form.identifying_features.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="findit-form-section">
+          <div class="findit-form-section-title">2. Where &amp; When Found</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.found_date.id_for_label }}" class="form-label small fw-semibold">{{ form.found_date.label }} *</label>
+              {{ form.found_date }}
+              {% if form.found_date.errors %}<div class="invalid-feedback d-block">{{ form.found_date.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.found_time_approx.id_for_label }}" class="form-label small fw-semibold">{{ form.found_time_approx.label }}</label>
+              {{ form.found_time_approx }}
+              {% if form.found_time_approx.errors %}<div class="invalid-feedback d-block">{{ form.found_time_approx.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.location.id_for_label }}" class="form-label small fw-semibold">{{ form.location.label }}</label>
+              {{ form.location }}
+              {% if form.location.errors %}<div class="invalid-feedback d-block">{{ form.location.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.building.id_for_label }}" class="form-label small fw-semibold">{{ form.building.label }} *</label>
+              {{ form.building }}
+              {% if form.building.errors %}<div class="invalid-feedback d-block">{{ form.building.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.floor.id_for_label }}" class="form-label small fw-semibold">{{ form.floor.label }}</label>
+              {{ form.floor }}
+              {% if form.floor.errors %}<div class="invalid-feedback d-block">{{ form.floor.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.specific_location.id_for_label }}" class="form-label small fw-semibold">{{ form.specific_location.label }} *</label>
+              {{ form.specific_location }}
+              {% if form.specific_location.errors %}<div class="invalid-feedback d-block">{{ form.specific_location.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="findit-form-section">
+          <div class="findit-form-section-title">3. Photos &amp; Custody</div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.image.id_for_label }}" class="form-label small fw-semibold">{{ form.image.label }}</label>
+              {{ form.image }}
+              {% if form.image.errors %}<div class="invalid-feedback d-block">{{ form.image.errors|join:", " }}</div>{% endif %}
+              <div id="foundImagePreview" class="findit-image-preview d-none"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.secondary_image.id_for_label }}" class="form-label small fw-semibold">{{ form.secondary_image.label }}</label>
+              {{ form.secondary_image }}
+              {% if form.secondary_image.errors %}<div class="invalid-feedback d-block">{{ form.secondary_image.errors|join:", " }}</div>{% endif %}
+              <div id="foundSecondaryImagePreview" class="findit-image-preview d-none"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.current_storage_location.id_for_label }}" class="form-label small fw-semibold">{{ form.current_storage_location.label }} *</label>
+              {{ form.current_storage_location }}
+              {% if form.current_storage_location.errors %}<div class="invalid-feedback d-block">{{ form.current_storage_location.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.contact_privacy.id_for_label }}" class="form-label small fw-semibold">{{ form.contact_privacy.label }} *</label>
+              {{ form.contact_privacy }}
+              {% if form.contact_privacy.errors %}<div class="invalid-feedback d-block">{{ form.contact_privacy.errors|join:", " }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top" style="border-color: var(--findit-border) !important;">
+          <a href="{% url 'reports:found_list' %}" class="btn btn-findit-outline">Cancel</a>
+          <button type="submit" class="btn btn-findit-teal">Publish Found Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="findit-surface-muted p-4 small text-muted">
+      <h2 class="h6 mb-2" style="color: var(--findit-navy);">Privacy &amp; Verification</h2>
+      <ul class="ps-3 mb-0">
+        <li class="mb-2">Your personal email and phone number are hidden on listings.</li>
+        <li class="mb-2">Matching lost-item reporters on {{ campus.name }} are notified automatically.</li>
+        <li>Hold back one identifying detail so owners can verify property in a private claim.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="campusLocationsData" type="application/json">{{ locations_json|default:"{}"|safe }}</script>
+{% endblock %}

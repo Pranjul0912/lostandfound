@@ -1,0 +1,129 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ handover.handover_reference }} · Handover Verification{% endblock %}
+{% block page_title %}Handover {{ handover.handover_reference }}{% endblock %}
+{% block page_subtitle %}{{ handover.found_report.reference_code }} · {{ handover.found_report.title }} · {{ handover.campus.name }}{% endblock %}
+
+{% block content %}
+<div class="findit-guidance-bar tone-teal mb-4">
+  <div class="fw-semibold small" style="color: var(--findit-navy);">Dual-Party Verification Protocol</div>
+  <div class="small text-muted">
+    An item is marked <strong>Recovered</strong> only after <strong>both</strong> the finder/custodian and the verified claimant confirm the handover code in person at an authorized campus meeting point.
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="meta-line">
+          <span class="font-mono">{{ handover.handover_reference }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Claim {{ handover.claim.claim_reference }}</span>
+        </div>
+        {% include "components/status_badge.html" with status=handover.status label=handover.get_status_display %}
+      </div>
+
+      <div class="findit-surface-muted p-3 mb-4">
+        <div class="small text-muted mb-1">Private Handover Verification Code (Share Only During In-Person Return)</div>
+        <div class="fs-3 fw-bold font-mono" style="color: var(--findit-navy); letter-spacing: 0.14em;">{{ handover.handover_code }}</div>
+        <div class="small text-muted mt-1">
+          Meeting Point: <strong>{{ handover.meeting_location }}</strong> ·
+          Expires: <span class="num-tabular">{{ handover.code_expires_at|date:"M d, Y H:i" }} UTC</span>
+        </div>
+      </div>
+
+      <div class="row g-3 small mb-4">
+        <div class="col-md-6">
+          <div class="p-3 border rounded h-100" style="border-color: var(--findit-border) !important;">
+            <div class="text-muted">1. Finder / Custodian</div>
+            <div class="fw-semibold">{{ handover.finder.display_name }}</div>
+            <div class="mt-2">
+              {% if handover.finder_confirmed %}
+                {% include "components/status_badge.html" with status="COMPLETED" label="Confirmed" %}
+              {% else %}
+                {% include "components/status_badge.html" with status="PENDING" label="Awaiting Confirmation" %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 border rounded h-100" style="border-color: var(--findit-border) !important;">
+            <div class="text-muted">2. Verified Owner (Claimant)</div>
+            <div class="fw-semibold">{{ handover.claimant.display_name }}</div>
+            <div class="mt-2">
+              {% if handover.claimant_confirmed %}
+                {% include "components/status_badge.html" with status="COMPLETED" label="Confirmed" %}
+              {% else %}
+                {% include "components/status_badge.html" with status="PENDING" label="Awaiting Confirmation" %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if handover.status == 'PENDING_CONFIRMATION' and can_confirm_handover and not user_has_confirmed %}
+        <form method="post" data-loading-btn novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="confirm">
+          {% if confirm_form.non_field_errors %}
+            <div class="alert alert-danger small mb-3" role="alert">{{ confirm_form.non_field_errors|striptags }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label for="{{ confirm_form.handover_code.id_for_label }}" class="form-label small fw-semibold">
+              Enter Handover Verification Code to Confirm Return
+            </label>
+            {{ confirm_form.handover_code }}
+            {% if confirm_form.handover_code.errors %}
+              <div class="invalid-feedback d-block">{{ confirm_form.handover_code.errors|striptags }}</div>
+            {% endif %}
+          </div>
+          <button type="submit" class="btn btn-findit-teal">Confirm My Side of Handover</button>
+        </form>
+      {% elif handover.status == 'COMPLETED' %}
+        <div class="alert alert-success small mb-0">
+          Both parties confirmed this handover on <span class="num-tabular">{{ handover.updated_at|date:"M d, Y H:i" }}</span>. The item is permanently recorded as Recovered.
+        </div>
+      {% elif user_has_confirmed %}
+        <div class="alert alert-info small mb-0">
+          Your confirmation has been recorded. Waiting for the other participant to confirm the verification code.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-1">Coordinate Campus Meeting Point</h2>
+      <p class="small text-muted mb-3">Prefer an Administrative Office desk or staffed Campus Security counter during posted hours.</p>
+      {% if handover.status == 'PENDING_CONFIRMATION' %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="schedule">
+          {% if schedule_form.non_field_errors %}
+            <div class="alert alert-danger small mb-3" role="alert">{{ schedule_form.non_field_errors|striptags }}</div>
+          {% endif %}
+          {% for field in schedule_form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-findit-outline w-100">Update Meeting Details</button>
+        </form>
+      {% else %}
+        <div class="small text-muted">
+          Final meeting point: <strong>{{ handover.meeting_location }}</strong>
+          {% if handover.scheduled_time %} · {{ handover.scheduled_time|date:"M d, Y H:i" }}{% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="text-end">
+      <a href="{% url 'reports:dispute_create' %}?target_type=HANDOVER&target_id={{ handover.pk }}" class="small text-muted text-decoration-none">
+        Report a handover dispute to Admin
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

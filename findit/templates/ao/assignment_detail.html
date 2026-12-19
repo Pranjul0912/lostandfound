@@ -1,0 +1,95 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ report.reference_code }} · AO Investigation{% endblock %}
+{% block page_title %}{{ report.title }}{% endblock %}
+{% block page_subtitle %}{{ report.reference_code }} · Assigned to {{ office.name }} ({{ office.code }}){% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'ao_management:assignment_list' %}" class="btn btn-findit-outline btn-sm">Back to Assignments</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+        <div class="meta-line">
+          <span class="font-mono">{{ report.reference_code }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Submitted {{ report.created_at|date:"M d, Y H:i" }}</span>
+          {% if report.is_demo %}
+            <span aria-hidden="true">·</span>
+            <span class="sample-flag">Sample Record</span>
+          {% endif %}
+        </div>
+        {% include "components/status_badge.html" with status=assignment.status label=assignment.get_status_display %}
+      </div>
+
+      {% if report.image %}
+        <div class="mb-3 rounded overflow-hidden border" style="border-color: var(--findit-border) !important;">
+          <img src="{% url 'protected_media' report.image.name %}" alt="{{ report.title }}" class="w-100 object-fit-cover" style="max-height: 300px;">
+        </div>
+      {% endif %}
+
+      <p class="mb-3">{{ report.description }}</p>
+
+      <div class="row g-2 small border-top pt-3" style="border-color: var(--findit-border) !important;">
+        <div class="col-sm-6"><strong>Reporter:</strong> {{ report.reporter.display_name }} ({{ report.reporter.get_member_type_display }})</div>
+        <div class="col-sm-6"><strong>Category:</strong> {{ report.category.name }}</div>
+        <div class="col-sm-6"><strong>Lost Date:</strong> {{ report.lost_date|date:"M d, Y" }}{% if report.lost_time_approx %} · {{ report.lost_time_approx|time:"H:i" }}{% endif %}</div>
+        <div class="col-sm-6"><strong>Location:</strong> {{ report.building }}{% if report.floor %}, Floor {{ report.floor }}{% endif %} — {{ report.specific_location }}</div>
+        <div class="col-sm-6"><strong>Colour / Brand:</strong> {{ report.color|default:"Unspecified" }} / {{ report.brand|default:"Unspecified" }}</div>
+        <div class="col-sm-6"><strong>24h Deadline:</strong> <span class="num-tabular">{{ assignment.deadline_at|date:"M d, Y H:i" }} UTC</span></div>
+        {% if report.identifying_features %}
+          <div class="col-12"><strong>Identifying Features:</strong> {{ report.identifying_features }}</div>
+        {% endif %}
+        {% if report.additional_info %}
+          <div class="col-12"><strong>Additional Info:</strong> {{ report.additional_info }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Previous Responses from {{ office.name }}</h2>
+      <ul class="findit-timeline">
+        {% for r in history %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker {% if r.status == 'FOUND' %}tone-success{% elif r.status == 'MORE_INFO' %}tone-pending{% else %}tone-neutral{% endif %}"></span>
+            <div class="small fw-semibold">{{ r.get_status_display }} by {{ r.officer.display_name }}</div>
+            <div class="small">{{ r.remarks }}</div>
+            {% if r.storage_note %}<div class="small text-muted">Custody / Storage: {{ r.storage_note }}</div>{% endif %}
+            <div class="small text-muted num-tabular">{{ r.created_at|date:"M d, Y H:i" }}</div>
+          </li>
+        {% empty %}
+          <li class="small text-muted">No previous responses recorded by this office.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-1">Submit Independent Office Response</h2>
+      <p class="small text-muted mb-3">
+        Updates only <strong>{{ office.name }}</strong>'s assignment and immediately notifies the reporting campus member.
+      </p>
+      <form method="post" data-loading-btn>
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary w-100">Save AO Response</button>
+      </form>
+    </div>
+
+    <div class="findit-surface-muted p-3 small text-muted">
+      <div class="fw-semibold mb-1" style="color: var(--findit-navy);">{{ office.name }} Desk Hours</div>
+      <div>{{ office.building }}{% if office.office_room %} · {{ office.office_room }}{% endif %}</div>
+      {% if office.operating_hours %}<div>{{ office.operating_hours }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base/public_base.html" %}
+{% block title %}Privacy &amp; Safety · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 820px;">
+  <h1 class="h3 mb-2">Privacy &amp; Ownership Protection</h1>
+  <p class="mb-4" style="color: var(--findit-muted);">
+    FindIt minimizes public exposure of personal details while maintaining verifiable item recovery records.
+  </p>
+
+  <div class="findit-surface p-4 mb-3">
+    <h2 class="h6 mb-1">Hidden Personal Contact Information</h2>
+    <p class="small mb-0" style="color: var(--findit-muted);">
+      Phone numbers, university IDs, and personal email addresses are never shown on public listings. Communication stays inside the portal until an approved handover is scheduled.
+    </p>
+  </div>
+
+  <div class="findit-surface p-4 mb-3">
+    <h2 class="h6 mb-1">Confidential Ownership Proof</h2>
+    <p class="small mb-0" style="color: var(--findit-muted);">
+      Serial numbers, lock codes, and unique item markings submitted during claims are visible only to the item custodian and authorized campus administrators.
+    </p>
+  </div>
+
+  <div class="findit-surface p-4">
+    <h2 class="h6 mb-1">Campus Data Boundaries</h2>
+    <p class="small mb-0" style="color: var(--findit-muted);">
+      Lost item reports, private claims, and CCTV review requests remain isolated to the campus where the item was reported.
+    </p>
+  </div>
+</div>
+{% endblock %}

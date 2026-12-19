@@ -1,0 +1,126 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ cctv_req.request_reference }} · Security Investigation{% endblock %}
+{% block page_title %}CCTV Request {{ cctv_req.request_reference }}{% endblock %}
+{% block page_subtitle %}{{ cctv_req.lost_report.reference_code }} · {{ cctv_req.lost_report.title }} · {{ office.name }}{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'security_management:request_list' %}" class="btn btn-findit-outline btn-sm">Back to Requests</a>
+{% endblock %}
+
+{% block content %}
+<div class="findit-surface-muted p-3 mb-4 small text-muted">
+  <strong style="color: var(--findit-navy);">Confidentiality Notice:</strong> Internal security notes remain hidden from campus members. Only updates marked visible to user and official findings appear on the owner's tracking view.
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+        <div class="meta-line">
+          <span class="font-mono">{{ cctv_req.request_reference }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Submitted {{ cctv_req.created_at|date:"M d, Y H:i" }}</span>
+          {% if cctv_req.lost_report.is_demo %}
+            <span aria-hidden="true">·</span>
+            <span class="sample-flag">Sample Record</span>
+          {% endif %}
+        </div>
+        {% include "components/status_badge.html" with status=cctv_req.status label=cctv_req.get_status_display %}
+      </div>
+
+      {% if cctv_req.lost_report.image %}
+        <div class="mb-3 rounded overflow-hidden border" style="border-color: var(--findit-border) !important;">
+          <img src="{% url 'protected_media' cctv_req.lost_report.image.name %}" alt="{{ cctv_req.lost_report.title }}" class="w-100 object-fit-cover" style="max-height: 280px;">
+        </div>
+      {% endif %}
+
+      <div class="row g-2 small mb-3">
+        <div class="col-sm-6"><strong>Requester:</strong> {{ cctv_req.requester.display_name }}</div>
+        <div class="col-sm-6"><strong>Lost Item:</strong> {{ cctv_req.lost_report.title }} ({{ cctv_req.lost_report.category.name }})</div>
+        <div class="col-sm-6"><strong>Camera Zone:</strong> {{ cctv_req.cctv_location }}</div>
+        <div class="col-sm-6"><strong>Time Window:</strong> <span class="num-tabular">{{ cctv_req.time_range_start|date:"M d, H:i" }} – {{ cctv_req.time_range_end|date:"M d, H:i" }}</span></div>
+      </div>
+      <div class="findit-surface-muted p-3 small">
+        <strong>Requester Context:</strong> {{ cctv_req.explanation }}
+      </div>
+      {% if cctv_req.rejection_reason %}
+        <div class="alert alert-danger small mt-3 mb-0">
+          <strong>Rejection Reason:</strong> {{ cctv_req.rejection_reason }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Investigation Updates &amp; Findings</h2>
+      {% if investigation %}
+        {% if investigation.findings_summary %}
+          <p class="small mb-2"><strong>Official Findings:</strong> {{ investigation.findings_summary }}</p>
+        {% endif %}
+        {% if investigation.internal_security_notes %}
+          <p class="small text-muted mb-3"><strong>Internal Security Notes (Restricted):</strong> {{ investigation.internal_security_notes }}</p>
+        {% endif %}
+      {% endif %}
+      <ul class="findit-timeline">
+        {% for upd in updates %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker {% if upd.is_visible_to_user %}tone-teal{% else %}tone-neutral{% endif %}"></span>
+            <div class="small fw-semibold">
+              {{ upd.get_status_snapshot_display }}
+              {% if not upd.is_visible_to_user %}<span class="text-muted">(Internal Only)</span>{% endif %}
+            </div>
+            <div class="small">{{ upd.message }}</div>
+            <div class="small text-muted num-tabular">{{ upd.author.display_name }} · {{ upd.created_at|date:"M d, Y H:i" }}</div>
+          </li>
+        {% empty %}
+          <li class="small text-muted">No investigation updates recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if cctv_req.status == 'PENDING_REVIEW' %}
+      <div class="findit-surface p-4 mb-4">
+        <h2 class="h6 mb-3">Accept or Reject Request</h2>
+        <form method="post" data-loading-btn>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="review">
+          {% for field in review_form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-findit-primary w-100">Submit Review Decision</button>
+        </form>
+      </div>
+    {% endif %}
+
+    {% if cctv_req.status != 'PENDING_REVIEW' and cctv_req.status != 'REJECTED' %}
+      <div class="findit-surface p-4">
+        <h2 class="h6 mb-3">Record Investigation Progress</h2>
+        <form method="post" data-loading-btn>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="progress">
+          {% for field in progress_form %}
+            {% if field.name == 'is_visible_to_user' %}
+              <div class="form-check mb-3">
+                {{ field }}
+                <label class="form-check-label small" for="{{ field.id_for_label }}">Share update with reporting user</label>
+              </div>
+            {% else %}
+              <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+          <button type="submit" class="btn btn-findit-teal w-100">Save Investigation Update</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

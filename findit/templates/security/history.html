@@ -1,0 +1,45 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Investigation History · {{ office.code }}{% endblock %}
+{% block page_title %}Investigation History{% endblock %}
+{% block page_subtitle %}{{ office.name }} ({{ office.code }}) · Reviewed &amp; closed CCTV requests{% endblock %}
+
+{% block content %}
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>CCTV Ref</th>
+            <th>Lost Item</th>
+            <th>Requester</th>
+            <th>Reviewed By</th>
+            <th>Status</th>
+            <th>Last Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in page_obj %}
+            <tr>
+              <td class="font-mono small">{{ req.request_reference }}</td>
+              <td>
+                <div class="fw-semibold">{{ req.lost_report.title }}</div>
+                <div class="small font-mono text-muted">{{ req.lost_report.reference_code }}</div>
+              </td>
+              <td class="small">{{ req.requester.display_name }}</td>
+              <td class="small text-muted">{% if req.reviewed_by %}{{ req.reviewed_by.display_name }}{% else %}—{% endif %}</td>
+              <td>{% include "components/status_badge.html" with status=req.status label=req.get_status_display %}</td>
+              <td class="small text-muted num-tabular">{{ req.updated_at|date:"M d, Y H:i" }}</td>
+              <td class="text-end"><a href="{% url 'security_management:request_detail' req.pk %}" class="btn btn-sm btn-findit-outline">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-journal-text" title="No investigation history yet" description="Accepted or rejected CCTV investigations will be logged here." %}
+{% endif %}
+{% endblock %}

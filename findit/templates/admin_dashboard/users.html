@@ -1,0 +1,123 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Users &amp; Roles · Admin{% endblock %}
+{% block page_title %}User &amp; Role Management{% endblock %}
+{% block page_subtitle %}Provision privileged officers, verify campus memberships, and activate/deactivate accounts{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="findit-surface p-3 mb-4">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Search username, email, name...">
+        </div>
+        <div class="col-md-4">
+          <select name="role" class="form-select form-select-sm">
+            <option value="">All Roles</option>
+            {% for val, label in role_choices %}
+              <option value="{{ val }}" {% if filters.role == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-findit-primary btn-sm w-100">Filter</button>
+          <a href="{% url 'admin_portal:users' %}" class="btn btn-findit-outline btn-sm">Reset</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="findit-surface overflow-hidden mb-4">
+      <div class="table-responsive">
+        <table class="table findit-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Role</th>
+              <th>Campus</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in page_obj %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ u.display_name }}</div>
+                  <div class="small text-muted">@{{ u.username }} · {{ u.email }}</div>
+                </td>
+                <td class="small">{{ u.get_role_display }}</td>
+                <td class="small font-mono">{% if u.campus %}{{ u.campus.code }}{% else %}-{% endif %}</td>
+                <td>
+                  {% if u.is_active %}
+                    {% include "components/status_badge.html" with status="VERIFIED" label="Active" %}
+                  {% else %}
+                    {% include "components/status_badge.html" with status="REJECTED" label="Inactive" %}
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_active">
+                    <input type="hidden" name="user_id" value="{{ u.pk }}">
+                    <button type="submit" class="btn btn-sm btn-findit-outline">
+                      {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+
+    {% if pending_memberships %}
+      <div class="findit-surface p-4 mt-4">
+        <h2 class="h6 mb-3">Pending Campus Membership Verifications</h2>
+        {% for m in pending_memberships %}
+          <div class="py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--findit-border) !important;">
+            <div class="small">
+              <strong>{{ m.user.display_name }}</strong> (@{{ m.user.username }}) · {{ m.campus.code }} · ID: <span class="font-mono">{{ m.identification_number|default:"N/A" }}</span>
+            </div>
+            <div class="d-flex gap-2">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify_membership">
+                <input type="hidden" name="membership_id" value="{{ m.pk }}">
+                <input type="hidden" name="decision" value="VERIFIED">
+                <button type="submit" class="btn btn-sm btn-findit-teal">Verify</button>
+              </form>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify_membership">
+                <input type="hidden" name="membership_id" value="{{ m.pk }}">
+                <input type="hidden" name="decision" value="REJECTED">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Provision Privileged Account</h2>
+      <form method="post" data-loading-btn>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_user">
+        {% for field in create_form %}
+          <div class="mb-2">
+            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary w-100 mt-3">Create Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

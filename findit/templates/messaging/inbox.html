@@ -1,0 +1,95 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Messages · FindIt{% endblock %}
+{% block page_title %}Private Communication{% endblock %}
+{% block page_subtitle %}Opt-in contact requests and authorized campus conversations{% endblock %}
+
+{% block content %}
+<div class="findit-surface-muted p-3 mb-4 small text-muted">
+  <strong style="color: var(--findit-navy);">Contact Privacy Rule:</strong> Campus members never see personal phone numbers or emails by default. Conversations open only when the recipient explicitly accepts a contact request.
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-3">Incoming Contact Requests</h2>
+      {% for cr in incoming_requests %}
+        <div class="py-3 border-bottom" style="border-color: var(--findit-border) !important;">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="small">{{ cr.requester.display_name }}</strong>
+            {% include "components/status_badge.html" with status=cr.status label=cr.get_status_display %}
+          </div>
+          {% if cr.found_report %}
+            <div class="small text-muted mb-1">Item: <span class="font-mono">{{ cr.found_report.reference_code }}</span> · {{ cr.found_report.title }}</div>
+          {% endif %}
+          <p class="small mb-2">{{ cr.initial_message }}</p>
+          {% if cr.status == 'PENDING' %}
+            <div class="d-flex gap-2">
+              <form method="post" action="{% url 'messaging:respond_contact_request' cr.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="ACCEPTED">
+                <button type="submit" class="btn btn-sm btn-findit-teal">Accept</button>
+              </form>
+              <form method="post" action="{% url 'messaging:respond_contact_request' cr.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="REJECTED">
+                <button type="submit" class="btn btn-sm btn-findit-outline">Reject</button>
+              </form>
+              <form method="post" action="{% url 'messaging:respond_contact_request' cr.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="BLOCKED">
+                <input type="hidden" name="block_reason" value="Blocked by recipient">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Block</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No incoming contact requests.</p>
+      {% endfor %}
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Sent Requests</h2>
+      {% for cr in outgoing_requests %}
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--findit-border) !important;">
+          <div class="small">
+            <div class="fw-semibold">To {{ cr.recipient.display_name }}</div>
+            <div class="text-muted">{{ cr.created_at|date:"M d, Y" }}</div>
+          </div>
+          {% include "components/status_badge.html" with status=cr.status label=cr.get_status_display %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No sent contact requests.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Authorized Conversations</h2>
+      {% if conversations_data %}
+        <div class="list-group list-group-flush">
+          {% for item in conversations_data %}
+            <a href="{% url 'messaging:conversation_detail' item.conversation.pk %}" class="list-group-item list-group-item-action px-0 py-3 d-flex justify-content-between align-items-center gap-3">
+              <div class="min-w-0">
+                <div class="fw-semibold text-truncate">{{ item.conversation.subject }}</div>
+                <div class="small text-muted text-truncate">
+                  With {% for u in item.other_users %}{{ u.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                  {% if item.last_message %} · {{ item.last_message.body|truncatechars:60 }}{% endif %}
+                </div>
+              </div>
+              {% if item.unread_count %}
+                <span class="badge rounded-pill text-bg-primary num-tabular">{{ item.unread_count }} new</span>
+              {% else %}
+                <span class="small text-muted">Open &rarr;</span>
+              {% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "components/empty_state.html" with icon="bi-chat-dots" title="No active conversations" description="Conversations open automatically after a contact request is accepted." %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

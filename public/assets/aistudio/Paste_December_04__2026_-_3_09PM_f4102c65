@@ -1,0 +1,1307 @@
+# MASTER DEVELOPMENT PROMPT: FINDIT
+## Smart Campus Lost & Found and Recovery Management System
+
+Act as a senior Django full-stack developer, software architect, database designer, UI/UX designer, cybersecurity engineer, and software tester.
+
+Your task is to design and develop a complete, professional, production-style, final-year BTech Computer Science Engineering project named **FindIt — Smart Campus Lost & Found and Recovery Management System**.
+
+The application must be a fully functional Django website with a real relational database, real backend logic, real authentication, complete role-based portals, and working end-to-end workflows.
+
+Do not create a static prototype, UI-only demo, mock dashboard, or incomplete CRUD application.
+
+Do not reuse any previous project ZIP, source code, Android project, or existing implementation. Start from scratch.
+
+---
+
+# 2. PROJECT OBJECTIVE
+
+FindIt is a centralized campus lost-and-found platform that connects students, faculty members, staff, guests, Administrative Office (AO) officers, and security officers.
+
+When someone loses an item, they can report it through the platform. The system distributes the report to all relevant AO offices within that campus.
+
+Each AO office independently investigates the lost-item report and responds within 24 hours.
+
+If the item is still unresolved after the AO response period expires, the user can manually request a CCTV investigation from the Security Department.
+
+The system also supports found-item reporting, ownership verification, private communication, handover confirmation, notifications, audit trails, and administrative management.
+
+The goal is to digitize and improve the entire campus lost-and-found and recovery process.
+
+---
+
+# 3. TECHNOLOGY STACK
+
+Use the following technologies:
+
+## Backend
+- Python 3.12 or newer compatible with the selected Django release.
+- Django 5.2 LTS or another currently supported Django release.
+- Django REST Framework only where useful for asynchronous or structured endpoints.
+- Django ORM.
+- Django authentication and session management.
+- Django signals only where appropriate.
+- Django middleware.
+- Django forms and ModelForms.
+
+## Frontend
+- Django Templates.
+- HTML5.
+- CSS3.
+- Bootstrap 5.
+- Vanilla JavaScript.
+- Bootstrap Icons or Lucide icons.
+- Chart.js for dashboard charts.
+
+Do not use:
+- React.
+- Next.js.
+- Angular.
+- Vue.
+- Vite.
+- Node.js frontend.
+- WebView-based application.
+
+The frontend must be rendered and managed through Django.
+
+## Database
+Use PostgreSQL as the primary database.
+
+Use:
+- psycopg
+- Django migrations
+- Foreign keys
+- Many-to-many relationships where appropriate
+- Unique constraints
+- Check constraints
+- Database indexes
+- Transactions
+- Proper cascading or protected deletion rules
+
+Also support SQLite as an optional quick-start development database.
+
+Database credentials must be read from environment variables.
+
+## Additional services
+- Pillow for image processing.
+- django-environ or python-dotenv for environment configuration.
+- WhiteNoise for static files where appropriate.
+- Redis and Celery only if genuinely required; provide a simpler reliable fallback for local development.
+- SMTP configuration for optional email notifications.
+- Django messages framework.
+- Logging and audit trails.
+
+---
+
+# 4. USER ROLES AND PORTALS
+
+Implement four distinct portals.
+
+## A. CAMPUS MEMBER PORTAL
+
+Role: USER
+
+Member types:
+- Student
+- Faculty
+- Staff
+- Guest
+
+Features:
+
+1. Registration.
+2. Login.
+3. Logout.
+4. Forgot password.
+5. Password reset.
+6. Profile management.
+7. Profile photo.
+8. Campus selection and membership verification.
+9. Dashboard.
+10. Report lost item.
+11. Report found item.
+12. Browse found items.
+13. Search and filtering.
+14. View item details.
+15. Track lost-item reports.
+16. View AO office responses.
+17. View investigation progress.
+18. Request CCTV investigation when eligible.
+19. Submit ownership claims.
+20. Contact finder through the platform.
+21. Private messaging after authorization.
+22. Notifications.
+23. Handover confirmation.
+24. Recovery history.
+25. Report disputes or suspicious activity.
+
+A public registration must ALWAYS create a USER account.
+
+Never allow a visitor to choose AO_OFFICER, SECURITY_OFFICER, or ADMIN during public registration.
+
+Privileged roles must be created or assigned by authorized administrators.
+
+## B. AO OFFICER PORTAL
+
+Role: AO_OFFICER
+
+Each AO officer belongs to a specific AO office and campus.
+
+Features:
+1. Secure AO login.
+2. AO dashboard.
+3. View reports assigned to their own AO office.
+4. View report details and item images.
+5. View submission time and deadline.
+6. Mark item as found.
+7. Mark item as not found.
+8. Request more information.
+9. Add investigation remarks.
+10. View previous responses.
+11. Update response status.
+12. Receive notifications.
+13. View pending reports.
+14. View completed reports.
+15. View expired assignments.
+16. Filter by category, date, location, and status.
+17. View personal activity history.
+
+IMPORTANT:
+An AO officer must only access reports assigned to their own office.
+
+One AO officer must never respond on behalf of another AO office.
+
+## C. SECURITY OFFICER PORTAL
+
+Role: SECURITY_OFFICER
+
+Each security officer belongs to a specific security office and campus.
+
+Features:
+1. Secure login.
+2. Security dashboard.
+3. View CCTV investigation requests.
+4. Accept CCTV requests.
+5. Reject CCTV requests with a mandatory reason.
+6. Start investigation.
+7. Add investigation updates.
+8. Mark footage as reviewed.
+9. Record findings.
+10. Mark item found.
+11. Mark item not found.
+12. Complete investigation.
+13. View investigation history.
+14. Receive notifications.
+15. Filter requests by status, date, and location.
+
+Security officers must only access authorized requests for their assigned campus/security office.
+
+CCTV footage must never be publicly accessible.
+
+## D. ADMIN PORTAL
+
+Role: ADMIN
+
+Features:
+1. Admin dashboard.
+2. Total user statistics.
+3. Total lost reports.
+4. Total found reports.
+5. Recovered items.
+6. Pending investigations.
+7. AO performance statistics.
+8. Security investigation statistics.
+9. Manage users.
+10. Create and manage campuses.
+11. Create and manage AO offices.
+12. Create and manage security offices.
+13. Assign officers.
+14. Manage item categories.
+15. Manage campus locations.
+16. Manage reports.
+17. Manage claims.
+18. Manage disputes.
+19. Manage notifications.
+20. View audit logs.
+21. Activate/deactivate accounts.
+22. View system activity.
+23. Export reports to CSV.
+
+Use Django Admin for administrative data management, but also build a professional custom admin dashboard.
+
+Only authorized administrators can perform administrative operations.
+
+---
+
+# 5. MULTI-CAMPUS ARCHITECTURE
+
+The application must support multiple campuses.
+
+Each campus can have:
+- Multiple AO offices.
+- Multiple security offices.
+- Multiple buildings.
+- Multiple locations.
+- Multiple categories.
+- Multiple users.
+
+Each user belongs to a campus where applicable.
+
+Every report must be associated with a campus.
+
+Every AO assignment must belong to an AO office within that report's campus.
+
+Every security investigation must belong to an authorized security office within the same campus.
+
+Enforce campus isolation at the backend.
+
+Never rely only on frontend filtering for security.
+
+Users must not be able to access another campus's private reports, claims, conversations, investigations, or messages by changing a URL or request parameter.
+
+---
+
+# 6. LOST ITEM REPORTING WORKFLOW
+
+Build a complete lost-item reporting system.
+
+Lost report form fields:
+
+- Item title.
+- Category.
+- Description.
+- Item image (optional).
+- Lost date.
+- Approximate lost time.
+- Campus.
+- Building.
+- Floor.
+- Specific location.
+- Item colour.
+- Brand.
+- Identifying characteristics.
+- Additional information.
+- Contact preference.
+
+Validation:
+- Required fields must be validated.
+- Date must not be in the future.
+- Uploaded files must be validated.
+- Image size and file type must be restricted.
+- Invalid forms must display useful errors.
+
+After submission:
+
+1. Save the report in the database.
+2. Generate a unique report reference.
+3. Create an audit record.
+4. Notify the user.
+5. Identify all active AO offices in the same campus.
+6. Create an independent AO assignment for every relevant office.
+7. Set an independent 24-hour deadline for each assignment.
+8. Notify each assigned AO office.
+9. Display distribution information to the reporting user.
+
+If no active AO office exists, do not silently lose the report. Show an administrative configuration warning and record the distribution failure.
+
+Do not create duplicate assignments.
+
+Use database transactions for report creation and distribution.
+
+---
+
+# 7. AO ASSIGNMENT AND RESPONSE WORKFLOW
+
+This is one of the most important features.
+
+When a lost report is submitted, distribute it to EVERY active AO office within the same campus.
+
+Each office receives an independent assignment.
+
+Each assignment must contain:
+
+- Lost report.
+- AO office.
+- Assigned date and time.
+- Deadline.
+- Notification status.
+- Response status.
+- Responding officer.
+- Response timestamp.
+- Remarks.
+- Last updated time.
+
+Possible assignment statuses:
+
+- Pending.
+- Found.
+- Not Found.
+- More Information Required.
+- Expired.
+
+Each AO office independently investigates and submits a response.
+
+One office's response must not automatically update another office's assignment.
+
+The reporting user must be able to see:
+
+- Which AO offices received the report.
+- Whether each notification was sent.
+- Which offices have responded.
+- Which offices are pending.
+- Which offices have expired.
+- What remarks were submitted.
+- When each office responded.
+
+The user must see this information on the lost-report details page.
+
+## 24-hour deadline logic
+
+The deadline starts when an assignment is created.
+
+Use timezone-aware timestamps.
+
+After 24 hours:
+- Pending assignments become Expired.
+- Already completed responses remain unchanged.
+- The system records the expiry event.
+- The user receives a notification.
+
+Implement a reliable deadline service.
+
+Use Celery/Redis if configured, but also implement an on-access expiry service or management command so local development still works without Redis.
+
+Do not calculate expiry only in JavaScript.
+
+All deadline decisions must be enforced server-side.
+
+---
+
+# 8. CCTV INVESTIGATION WORKFLOW
+
+The user must manually request CCTV investigation.
+
+Do not automatically create a CCTV request when the AO deadline expires.
+
+Eligibility requirements:
+
+- The lost report belongs to the requesting user.
+- The report belongs to the same campus.
+- AO assignments have expired or completed without resolving the issue.
+- The item has not already been confirmed as found/recovered.
+- No duplicate active CCTV request exists.
+
+When eligible, show a Request CCTV Investigation button.
+
+When clicked:
+
+1. Display a confirmation page.
+2. Ask the user to provide the relevant CCTV location.
+3. Ask for an approximate time range.
+4. Allow an additional explanation.
+5. Validate the request.
+6. Save the request.
+7. Notify the appropriate security office.
+8. Show the request status to the user.
+
+CCTV statuses:
+
+- Pending Review.
+- Accepted.
+- Rejected.
+- Investigation in Progress.
+- Footage Reviewed.
+- Item Found.
+- Item Not Found.
+- Completed.
+
+Security officer workflow:
+
+1. Open request.
+2. Review report details.
+3. Accept or reject.
+4. If rejected, provide a mandatory reason.
+5. If accepted, begin investigation.
+6. Add progress updates.
+7. Record findings.
+8. Complete investigation.
+
+Users must be able to view investigation progress and final findings, but not private footage or restricted security information.
+
+---
+
+# 9. FOUND ITEM MANAGEMENT
+
+Create a separate found-item reporting workflow.
+
+Fields:
+- Item title.
+- Category.
+- Description.
+- Image.
+- Found date.
+- Found time.
+- Campus.
+- Building.
+- Floor.
+- Location.
+- Colour.
+- Brand.
+- Identifying features.
+- Current storage location.
+- Finder's contact privacy preference.
+
+Found item statuses:
+
+- Available.
+- Claim Pending.
+- Claim Approved.
+- Handover Pending.
+- Recovered.
+- Disputed.
+- Closed.
+
+Users must be able to browse found items.
+
+Provide:
+- Search.
+- Category filter.
+- Date filter.
+- Location filter.
+- Status filter.
+- Pagination.
+- Sorting.
+
+Only authorized people should see private information.
+
+Never expose the finder's phone number or email address publicly.
+
+---
+
+# 10. SMART ITEM MATCHING
+
+Implement a practical matching system between lost reports and found reports.
+
+Use weighted matching based on:
+
+- Category.
+- Item name.
+- Keywords in description.
+- Colour.
+- Brand.
+- Campus.
+- Building/location.
+- Lost and found dates.
+
+Show a match score and explain why an item was suggested.
+
+Example:
+- Same category: 25 points.
+- Similar title/keywords: 25 points.
+- Same colour: 10 points.
+- Same brand: 10 points.
+- Similar location: 15 points.
+- Date proximity: 15 points.
+
+Normalize the score to 100.
+
+These are suggestions only.
+
+Never automatically approve ownership or mark an item recovered because of a high score.
+
+Users must review the suggested match and submit an ownership claim.
+
+---
+
+# 11. OWNERSHIP CLAIM MANAGEMENT
+
+A user who believes a found item belongs to them must be able to submit an ownership claim.
+
+Claim fields:
+- Found item.
+- Claimant.
+- Explanation of ownership.
+- Private evidence.
+- Distinctive identifying information.
+- Additional notes.
+
+Claim statuses:
+- Pending.
+- Under Review.
+- Approved.
+- Rejected.
+- Disputed.
+- Withdrawn.
+
+The authorized finder or administrator must review the claim.
+
+The reviewer can:
+- Approve.
+- Reject with reason.
+- Request additional information.
+- Flag as disputed.
+
+Store every status change in claim history.
+
+Private evidence must not be exposed to other ordinary users.
+
+Do not automatically approve a claim.
+
+---
+
+# 12. PRIVATE COMMUNICATION SYSTEM
+
+Implement a secure communication workflow.
+
+Before chatting, a user must submit a contact request.
+
+The recipient can:
+- Accept.
+- Reject.
+- Block/report suspicious contact.
+
+Only after acceptance can the authorized participants access the private conversation.
+
+Implement:
+- Conversation model.
+- Message model.
+- Sender.
+- Receiver/participants.
+- Timestamp.
+- Read status.
+- Unread count.
+- Message history.
+- Pagination.
+
+Users must only access conversations in which they are authorized participants.
+
+Do not expose messages through public URLs.
+
+Use AJAX polling or another simple reliable approach for message updates.
+
+Do not introduce WebSockets unless the complete authentication and authorization flow is implemented.
+
+---
+
+# 13. HANDOVER AND RECOVERY SYSTEM
+
+After an ownership claim is approved:
+
+1. Create a handover record.
+2. Generate a secure, unpredictable, time-limited handover code.
+3. Allow the parties to coordinate a meeting.
+4. Keep the handover code private.
+5. Require confirmation from both parties.
+6. Record confirmation timestamps.
+7. Mark the item Recovered only after both confirmations.
+8. Send notifications.
+9. Preserve recovery history.
+
+Allow an authorized administrator to resolve disputed handovers.
+
+Never mark an item recovered merely because a claim was approved.
+
+---
+
+# 14. NOTIFICATION SYSTEM
+
+Create a database-backed notification system.
+
+Notification events include:
+
+- Account registration.
+- Lost report submitted.
+- AO report distributed.
+- AO response received.
+- AO deadline expired.
+- CCTV request submitted.
+- CCTV request accepted.
+- CCTV request rejected.
+- Investigation update.
+- Investigation completed.
+- Found item posted.
+- Possible item match.
+- Ownership claim submitted.
+- Ownership claim approved/rejected.
+- Contact request received.
+- Contact request accepted/rejected.
+- New message.
+- Handover scheduled.
+- Handover confirmation.
+- Item recovered.
+
+Features:
+- Notification bell.
+- Unread badge.
+- Notification list.
+- Mark as read.
+- Mark all as read.
+- Notification detail link.
+- Pagination.
+
+Notifications must be stored in the database.
+
+Email notifications may be an additional optional feature, not a replacement for database notifications.
+
+---
+
+# 15. DASHBOARDS
+
+Build separate data-driven dashboards for every portal.
+
+## User dashboard
+
+Show:
+- Total lost reports.
+- Total found reports.
+- Active reports.
+- Pending AO responses.
+- Expired AO assignments.
+- CCTV requests.
+- Active claims.
+- Recovered items.
+- Recent activity.
+- Suggested matches.
+
+## AO dashboard
+
+Show:
+- Assigned reports.
+- Pending reports.
+- Responded reports.
+- Expired reports.
+- Reports due soon.
+- Recently updated reports.
+- Response statistics.
+
+## Security dashboard
+
+Show:
+- Total CCTV requests.
+- Pending review.
+- Accepted.
+- Rejected.
+- Active investigations.
+- Completed investigations.
+- Recent activity.
+
+## Admin dashboard
+
+Show:
+- Total campuses.
+- Total users.
+- Total AO offices.
+- Total security offices.
+- Lost reports.
+- Found reports.
+- Recovered items.
+- Pending claims.
+- CCTV investigations.
+- Monthly activity.
+- Recovery rate.
+- AO response statistics.
+
+All dashboard numbers and charts must be generated from actual database records.
+
+Never use hardcoded sample statistics.
+
+---
+
+# 16. DATABASE DESIGN
+
+Create proper Django models for at least the following entities:
+
+1. CustomUser
+2. Campus
+3. CampusMembership
+4. CampusLocation
+5. Category
+6. AOOffice
+7. SecurityOffice
+8. AOOfficerProfile
+9. SecurityOfficerProfile
+10. LostReport
+11. FoundReport
+12. AOAssignment
+13. AOResponse
+14. CCTVRequest
+15. SecurityInvestigation
+16. InvestigationUpdate
+17. OwnershipClaim
+18. ClaimHistory
+19. ContactRequest
+20. Conversation
+21. ConversationParticipant
+22. Message
+23. Handover
+24. Notification
+25. AuditLog
+
+You may add additional models where necessary.
+
+Requirements:
+- Appropriate field types.
+- Foreign keys.
+- One-to-one relationships.
+- Many-to-many relationships.
+- Unique constraints.
+- Database indexes.
+- Check constraints.
+- created_at and updated_at.
+- Proper related_name values.
+- Appropriate on_delete behavior.
+- Model validation.
+
+Use a custom Django user model from the beginning.
+
+Do not use a default User model and later attempt to replace it.
+
+Create migrations for all models.
+
+---
+
+# 17. AUTHENTICATION AND SECURITY
+
+Implement:
+- Secure registration.
+- Login/logout.
+- Password hashing through Django.
+- Password reset.
+- Session management.
+- CSRF protection.
+- Secure cookies in production.
+- Role-based access decorators/mixins.
+- Object-level authorization.
+- Campus isolation.
+- File upload validation.
+- Secure private media delivery.
+- Form validation.
+- ORM-based queries.
+- Protection against unauthorized object access.
+- XSS-safe template rendering.
+- Rate limiting on sensitive endpoints.
+- Audit logging.
+- Environment-based secrets.
+
+Never store plain-text passwords.
+
+Never hardcode secret keys or production credentials.
+
+Never trust role, campus, owner, or office IDs sent from the frontend without validating them against the authenticated user.
+
+Use transactions for critical operations.
+
+---
+
+# 18. USER INTERFACE AND DESIGN SYSTEM
+
+Create a modern, professional, polished campus SaaS interface.
+
+Design theme:
+
+- Navy: #172B4D
+- Royal Blue: #356AE6
+- Teal: #16A6A1
+- Background: #F6F8FC
+- White: #FFFFFF
+- Light border: #E7ECF3
+
+Typography:
+- Inter or Plus Jakarta Sans.
+- Clear hierarchy.
+- Consistent font weights.
+- Readable text.
+
+Design characteristics:
+- Modern dashboard sidebar.
+- Responsive navbar.
+- Collapsible sidebar.
+- Professional cards.
+- Clean tables.
+- Search and filter toolbars.
+- Status badges.
+- Progress timelines.
+- Notification dropdown.
+- Modal confirmations.
+- Attractive empty states.
+- Toast feedback.
+- Form validation.
+- Loading indicators.
+- Mobile-friendly layout.
+
+Create a consistent design system shared by all portals.
+
+Required pages:
+
+PUBLIC:
+- Landing page.
+- About page.
+- How it works.
+- Contact page.
+- Login.
+- Registration.
+- Forgot password.
+- Password reset.
+
+USER:
+- Dashboard.
+- Lost item report form.
+- Found item report form.
+- Lost report list.
+- Lost report details.
+- Found item list.
+- Found item details.
+- Suggested matches.
+- Claim submission.
+- Claim history.
+- AO response tracking.
+- CCTV request form.
+- CCTV tracking.
+- Messages.
+- Notifications.
+- Profile.
+
+AO:
+- Dashboard.
+- Assigned reports.
+- Report details.
+- Submit response.
+- Response history.
+- Expired assignments.
+- Profile.
+
+SECURITY:
+- Dashboard.
+- CCTV request list.
+- CCTV request details.
+- Accept/reject request.
+- Investigation updates.
+- Investigation history.
+- Profile.
+
+ADMIN:
+- Dashboard.
+- User management.
+- Campus management.
+- AO office management.
+- Security office management.
+- Category management.
+- Location management.
+- Report management.
+- Claim management.
+- Investigation management.
+- Audit logs.
+- Analytics.
+- Settings.
+
+Every visible button must have a working action.
+
+Every form must submit to a real Django view.
+
+Every page must use actual database data where applicable.
+
+Do not create dead links, fake charts, dummy tables, or decorative controls that do nothing.
+
+---
+
+# 19. DJANGO PROJECT STRUCTURE
+
+Use a clean modular structure similar to:
+
+findit/
+    manage.py
+    requirements.txt
+    .env.example
+    README.md
+
+    config/
+        settings/
+        urls.py
+        asgi.py
+        wsgi.py
+
+    apps/
+        accounts/
+        campuses/
+        locations/
+        categories/
+        reports/
+        ao_management/
+        security_management/
+        claims/
+        messaging/
+        notifications/
+        handovers/
+        audit/
+
+    templates/
+        base/
+        public/
+        accounts/
+        user/
+        ao/
+        security/
+        admin_dashboard/
+        components/
+
+    static/
+        css/
+        js/
+        images/
+
+    media/
+
+    tests/
+
+    scripts/
+
+You may adjust the architecture if necessary, but keep applications modular and maintainable.
+
+Use separate settings for development and production if useful.
+
+Avoid placing all models, views, forms, and business logic into a single file.
+
+Keep business logic in service modules where appropriate.
+
+---
+
+# 20. REQUIRED DJANGO COURSE CONCEPTS
+
+The implementation must demonstrate the following Django concepts in real code:
+
+UNIT I — DJANGO INTRODUCTION
+- Python/Django installation.
+- Project creation.
+- App creation.
+- Project structure.
+- django-admin commands.
+- manage.py commands.
+- Settings.
+- Installed applications.
+
+UNIT II — VIEWS AND URLS
+- Function-based views.
+- Class-based views where appropriate.
+- URL mapping.
+- URL parameters.
+- Dynamic routes.
+- HTTP GET and POST.
+- Request and response handling.
+- Error handling.
+- Custom 403, 404 and 500 pages.
+
+UNIT III — TEMPLATES, DEBUGGING AND TESTING
+- Django Template Language.
+- Template variables.
+- Loops.
+- Conditional statements.
+- Template inheritance.
+- Reusable partials.
+- Debugging.
+- Automated testing.
+
+UNIT IV — FORMS
+- Django Forms.
+- ModelForms.
+- GET and POST.
+- CSRF.
+- Server-side validation.
+- Custom validation.
+- POST-Redirect-GET.
+
+UNIT V — MODELS, MIGRATIONS AND ADMIN
+- Django models.
+- Migrations.
+- Django ORM.
+- Foreign keys.
+- CRUD.
+- Database configuration.
+- Django Admin.
+- Groups and permissions.
+
+UNIT VI — COOKIES, SESSIONS AND AUTHENTICATION
+- Cookies.
+- Sessions.
+- Authentication.
+- Login/logout.
+- User management.
+- Protected views.
+- Role-based access.
+
+---
+
+# 21. AUTOMATED TESTING
+
+Write real Django automated tests.
+
+At minimum test:
+
+AUTHENTICATION:
+- User registration.
+- Password hashing.
+- Login.
+- Logout.
+- Password reset.
+- Privileged roles cannot be self-assigned.
+
+CAMPUS:
+- Campus isolation.
+- User cannot access another campus's records.
+- AO office belongs to the correct campus.
+- Security office belongs to the correct campus.
+
+LOST REPORTS:
+- Successful creation.
+- Invalid form handling.
+- Image validation.
+- Duplicate assignment prevention.
+- AO distribution to every active office.
+
+AO:
+- Independent office assignments.
+- Authorized AO response.
+- Unauthorized AO response rejection.
+- Response status history.
+- 24-hour expiry.
+- Completed responses remain unchanged.
+
+CCTV:
+- User can request only when eligible.
+- User cannot request CCTV before eligibility.
+- Duplicate active request prevention.
+- Security acceptance.
+- Security rejection requires a reason.
+- Investigation status transitions.
+
+CLAIMS:
+- Ownership claim creation.
+- Unauthorized claim access denied.
+- Approval/rejection history.
+- Evidence privacy.
+
+MESSAGING:
+- Contact request.
+- Message access restrictions.
+- Unauthorized user cannot view conversations.
+
+HANDOVER:
+- Handover code generation.
+- Code expiry.
+- Both-party confirmation.
+- Recovery only after confirmation.
+
+ADMIN:
+- Authorized administration.
+- Unauthorized administrative access denied.
+
+Do not claim that tests pass unless they have actually been executed.
+
+---
+
+# 22. SAMPLE DATA AND DEVELOPMENT ACCOUNTS
+
+Create a Django management command:
+
+python manage.py seed_demo_data
+
+It should create:
+- At least two demo campuses.
+- Multiple AO offices in each campus.
+- At least one security office per campus.
+- Categories.
+- Campus locations.
+- Development users.
+- Demo lost reports.
+- Demo found reports.
+- Example AO assignments.
+
+Create development accounts using credentials supplied through environment variables or interactive prompts.
+
+Document the generated accounts in the README.
+
+Do not hardcode real production passwords.
+
+Make the seed command safe to run more than once.
+
+---
+
+# 23. README AND WINDOWS SETUP
+
+Create a complete README.md with beginner-friendly Windows PowerShell instructions.
+
+Explain:
+
+1. Python installation.
+2. PostgreSQL installation.
+3. Project extraction.
+4. Virtual environment creation.
+5. Dependency installation.
+6. Environment configuration.
+7. Database creation.
+8. Migration.
+9. Demo data.
+10. Superuser creation.
+11. Running automated tests.
+12. Running the server.
+13. Opening the website.
+14. Logging into each portal.
+15. Troubleshooting.
+
+Include exact commands such as:
+
+python -m venv .venv
+
+.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+
+pip install -r requirements.txt
+
+python manage.py check
+
+python manage.py makemigrations
+
+python manage.py migrate
+
+python manage.py seed_demo_data
+
+python manage.py createsuperuser
+
+python manage.py test
+
+python manage.py runserver
+
+Document PostgreSQL setup and SQLite fallback separately.
+
+Create:
+- requirements.txt
+- .env.example
+- .gitignore
+- README.md
+
+Never include the actual production .env file in the ZIP.
+
+---
+
+# 24. DEPLOYMENT AND PRODUCTION READINESS
+
+Configure the project so it can later be deployed.
+
+Include:
+- Environment-based settings.
+- DEBUG=False in production.
+- Allowed hosts.
+- Secure secret key configuration.
+- HTTPS security settings.
+- Static file collection.
+- Media file strategy.
+- Logging.
+- Database configuration.
+- Error pages.
+- Deployment checklist.
+
+Do not expose private media through public static URLs.
+
+---
+
+# 25. DEVELOPMENT RULES
+
+Follow these rules strictly:
+
+1. Build the actual complete application.
+2. Do not stop after creating the landing page.
+3. Do not create frontend-only functionality.
+4. Do not use fake database records for real dashboard calculations.
+5. Do not leave important buttons unimplemented.
+6. Do not leave forms without backend processing.
+7. Do not use hardcoded privileged user roles.
+8. Do not ignore campus-level security.
+9. Do not automatically create CCTV requests.
+10. Do not automatically approve claims.
+11. Do not mark items recovered without handover confirmation.
+12. Do not expose private messages, evidence, or CCTV footage.
+13. Do not skip migrations.
+14. Do not claim tests passed without running them.
+15. Do not silently skip failed features.
+16. Do not replace PostgreSQL with a frontend-only simulation.
+17. Do not put the entire application into one giant Django app.
+18. Use reusable templates and components.
+19. Keep code readable and documented.
+20. Build in integrated stages and run checks throughout development.
+
+---
+
+# 26. FINAL DELIVERABLES
+
+The final result must include:
+
+1. Complete Django source code.
+2. Complete responsive frontend.
+3. All four working portals.
+4. Complete PostgreSQL database models.
+5. Django migrations.
+6. Real authentication and authorization.
+7. Complete lost/found reporting.
+8. AO distribution and independent responses.
+9. 24-hour deadline system.
+10. Manual CCTV request and investigation workflow.
+11. Smart matching suggestions.
+12. Ownership claims.
+13. Private messaging.
+14. Handover and recovery.
+15. Database notifications.
+16. Admin dashboard.
+17. Django Admin configuration.
+18. Automated test suite.
+19. Development seed command.
+20. requirements.txt.
+21. .env.example.
+22. .gitignore.
+23. Detailed README.
+24. Windows PowerShell setup instructions.
+25. Production deployment instructions.
+
+Package the entire project into:
+
+FindIt-Django-FullStack.zip
+
+Also provide a project completion report containing:
+
+- Features implemented.
+- Database models.
+- Portal descriptions.
+- Important workflows.
+- Tests executed.
+- Tests passed/failed.
+- Known limitations.
+- Exact setup instructions.
+
+---
+
+# 27. FINAL ACCEPTANCE CRITERIA
+
+The project is complete only when:
+
+- The application starts successfully.
+- Database migrations run successfully.
+- A normal user can register and log in.
+- Privileged roles are protected.
+- Every portal loads correctly.
+- Users can create lost and found reports.
+- Lost reports are distributed to every active AO office in the same campus.
+- AO offices can independently respond.
+- The 24-hour deadline works server-side.
+- Users can manually request CCTV when eligible.
+- Security officers can manage investigations.
+- Found items can receive ownership claims.
+- Private contact requests and messaging work.
+- Handover requires both-party confirmation.
+- Notifications are stored in the database.
+- Admin dashboards show actual data.
+- Unauthorized access is blocked.
+- Automated tests have been executed.
+- The ZIP contains all required files.
+- A fresh installation can follow the README and run successfully.
+
+Do not declare completion until these criteria have been checked.
+
+Start by creating the complete project structure, database architecture, and implementation plan. Then implement the application in integrated stages. Prioritize a working end-to-end system over unnecessary complexity or decorative features.

@@ -1,0 +1,94 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Campuses · Admin{% endblock %}
+{% block page_title %}Campus Management{% endblock %}
+{% block page_subtitle %}Configure campus institution identities, service hours, contacts, and isolation boundaries{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface overflow-hidden">
+      <div class="table-responsive">
+        <table class="table findit-table">
+          <thead>
+            <tr>
+              <th>Campus &amp; Institution</th>
+              <th>Hours &amp; Contact</th>
+              <th class="text-end">AO / Sec / Users</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campuses %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ c.name }} <span class="font-mono small text-muted">({{ c.code }})</span></div>
+                  {% if c.institution_label %}<div class="small text-muted">{{ c.institution_label }}</div>{% endif %}
+                  <div class="small text-muted">{{ c.city }}{% if c.state %}, {{ c.state }}{% endif %}</div>
+                </td>
+                <td class="small text-muted">
+                  <div>{{ c.service_hours|default:"Standard hours" }}</div>
+                  <div>{{ c.contact_email }}</div>
+                </td>
+                <td class="text-end num-tabular small">{{ c.ao_count }} / {{ c.sec_count }} / {{ c.user_count }}</td>
+                <td>
+                  {% if c.is_active %}
+                    {% include "components/status_badge.html" with status="VERIFIED" label="Active" %}
+                  {% else %}
+                    {% include "components/status_badge.html" with status="REJECTED" label="Inactive" %}
+                  {% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'admin_portal:campuses' %}?edit={{ c.pk }}" class="btn btn-sm btn-findit-outline me-1">Edit</a>
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="campus_id" value="{{ c.pk }}">
+                    <button type="submit" class="btn btn-sm btn-findit-outline">Toggle</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0">
+          {% if edit_instance %}Edit Campus: {{ edit_instance.code }}{% else %}Add New Campus{% endif %}
+        </h2>
+        {% if edit_instance %}
+          <a href="{% url 'admin_portal:campuses' %}" class="small text-decoration-none">Cancel edit</a>
+        {% endif %}
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        {% if edit_instance %}
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="campus_id" value="{{ edit_instance.pk }}">
+        {% else %}
+          <input type="hidden" name="action" value="create">
+        {% endif %}
+        {% for field in form %}
+          {% if field.name == 'is_active' %}
+            <div class="form-check mb-3">{{ field }} <label class="form-check-label small" for="{{ field.id_for_label }}">Active Campus</label></div>
+          {% else %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary w-100 mt-2">
+          {% if edit_instance %}Save Campus Changes{% else %}Create Campus{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

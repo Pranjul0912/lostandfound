@@ -1,0 +1,74 @@
+{% extends "base/public_base.html" %}
+{% block title %}About &amp; Campus Directory · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 980px;">
+  <div class="mb-4">
+    <h1 class="h3 mb-2">About FindIt</h1>
+    <p style="color: var(--findit-muted); max-width: 66ch;">
+      FindIt is a unified campus lost-and-found platform connecting campus members with Administrative Offices and Security desks so lost belongings can be traced and recovered reliably.
+    </p>
+  </div>
+
+  <h2 class="h5 mb-3">Active Campuses &amp; Desks</h2>
+  <div class="row g-3">
+    {% for campus in campuses %}
+      <div class="col-12">
+        <div class="findit-surface p-4">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <div>
+              <h3 class="h5 mb-0">{{ campus.name }} <span class="font-mono small text-muted">({{ campus.code }})</span></h3>
+              {% if campus.institution_label %}
+                <div class="small" style="color: var(--findit-muted);">{{ campus.institution_label }}</div>
+              {% endif %}
+            </div>
+            {% if campus.service_hours %}
+              <div class="small fw-semibold" style="color: var(--findit-teal);">{{ campus.service_hours }}</div>
+            {% endif %}
+          </div>
+
+          <p class="small mb-3" style="color: var(--findit-muted);">
+            {{ campus.address }}{% if campus.city %}, {{ campus.city }}{% endif %}{% if campus.state %}, {{ campus.state }}{% endif %}
+            {% if campus.contact_email %} · {{ campus.contact_email }}{% endif %}
+            {% if campus.contact_phone %} · {{ campus.contact_phone }}{% endif %}
+          </p>
+
+          <div class="row g-3 pt-3 border-top" style="border-color: var(--findit-border) !important;">
+            <div class="col-md-6">
+              <div class="small fw-semibold mb-2">Administrative Offices ({{ campus.ao_offices.count }})</div>
+              {% for ao in campus.ao_offices.all %}
+                {% if ao.is_active %}
+                  <div class="small mb-2">
+                    <div class="fw-semibold">{{ ao.name }} <span class="font-mono text-muted">({{ ao.code }})</span></div>
+                    <div style="color: var(--findit-muted);">{{ ao.building }}{% if ao.office_room %} · {{ ao.office_room }}{% endif %}{% if ao.operating_hours %} · {{ ao.operating_hours }}{% endif %}</div>
+                  </div>
+                {% endif %}
+              {% empty %}
+                <div class="small text-muted">No AO desks registered.</div>
+              {% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <div class="small fw-semibold mb-2">Security Desks ({{ campus.security_offices.count }})</div>
+              {% for sec in campus.security_offices.all %}
+                {% if sec.is_active %}
+                  <div class="small mb-2">
+                    <div class="fw-semibold">{{ sec.name }} <span class="font-mono text-muted">({{ sec.code }})</span></div>
+                    <div style="color: var(--findit-muted);">{{ sec.location_details }}{% if sec.operating_hours %} · {{ sec.operating_hours }}{% endif %}</div>
+                  </div>
+                {% endif %}
+              {% empty %}
+                <div class="small text-muted">No security desks registered.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        {% include "components/empty_state.html" with title="No campuses configured" description="Administrators can configure campuses from the Admin Portal." %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

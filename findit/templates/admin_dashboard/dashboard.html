@@ -1,0 +1,170 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Admin Dashboard · FindIt{% endblock %}
+{% block page_title %}System Administration Dashboard{% endblock %}
+{% block page_subtitle %}Multi-campus operations, office coverage, and recovery overview{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'admin_portal:export_csv' %}" class="btn btn-findit-outline btn-sm">
+    <i class="bi bi-download me-1"></i>Export CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Lost / Found Reports</div>
+      <div class="findit-kpi-value">{{ stats.lost_reports }} / {{ stats.found_reports }}</div>
+      <div class="findit-kpi-note">{{ stats.campuses }} active campuses</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Pending Claims</div>
+      <div class="findit-kpi-value" style="color: var(--findit-royal);">{{ stats.pending_claims }}</div>
+      <div class="findit-kpi-note">{{ stats.users }} users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Active CCTV Cases</div>
+      <div class="findit-kpi-value">{{ stats.pending_investigations }}</div>
+      <div class="findit-kpi-note">{{ stats.ao_offices }} AO · {{ stats.security_offices }} Security</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Recovery Rate</div>
+      <div class="findit-kpi-value" style="color: var(--findit-teal);">{{ stats.recovery_rate }}%</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-3 h-100">
+      <h2 class="h6 mb-3">Monthly Lost vs. Found Reports</h2>
+      <canvas id="monthlyChart" height="170"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="findit-surface p-3 h-100">
+      <h2 class="h6 mb-3">AO Assignment Status</h2>
+      <canvas id="aoStatsChart" height="210"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="findit-surface overflow-hidden">
+      <div class="px-3 py-3 border-bottom" style="border-color: var(--findit-border) !important;">
+        <h2 class="h6 mb-0">Campus Breakdown</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table findit-table">
+          <thead>
+            <tr>
+              <th>Campus</th>
+              <th class="text-end">AO Offices</th>
+              <th class="text-end">Lost</th>
+              <th class="text-end">Found</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campus_breakdown %}
+              <tr>
+                <td class="fw-semibold">{{ c.name }} <span class="font-mono small text-muted">({{ c.code }})</span></td>
+                <td class="text-end num-tabular">{{ c.ao_count }}</td>
+                <td class="text-end num-tabular">{{ c.lost_count }}</td>
+                <td class="text-end num-tabular">{{ c.found_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="findit-surface p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Recent Audit Events</h2>
+        <a href="{% url 'admin_portal:audit_logs' %}" class="small text-decoration-none" style="color: var(--findit-royal);">All logs &rarr;</a>
+      </div>
+      {% for log in recent_audit %}
+        <div class="py-2 border-bottom small" style="border-color: var(--findit-border) !important;">
+          <div class="d-flex justify-content-between gap-2">
+            <span class="fw-semibold">{{ log.summary }}</span>
+            <span class="text-muted num-tabular text-nowrap">{{ log.created_at|date:"M d, H:i" }}</span>
+          </div>
+          <div class="text-muted font-mono" style="font-size: 0.74rem;">
+            {{ log.action }} · {% if log.actor %}{{ log.actor.username }}{% else %}SYSTEM{% endif %}
+          </div>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No audit entries logged yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof Chart === "undefined") return;
+
+  const monthlyLabels = {{ monthly_labels_json|safe }};
+  const monthlyLost = {{ monthly_lost_json|safe }};
+  const monthlyFound = {{ monthly_found_json|safe }};
+  const mCtx = document.getElementById("monthlyChart");
+  if (mCtx) {
+    new Chart(mCtx, {
+      type: "bar",
+      data: {
+        labels: monthlyLabels.length ? monthlyLabels : ["Current"],
+        datasets: [
+          { label: "Lost", data: monthlyLost.length ? monthlyLost : [0], backgroundColor: "#2557D6", borderRadius: 5, maxBarThickness: 48 },
+          { label: "Found", data: monthlyFound.length ? monthlyFound : [0], backgroundColor: "#0D9488", borderRadius: 5, maxBarThickness: 48 }
+        ]
+      },
+      options: {
+        animation: { duration: 200 },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  const aoLabels = {{ ao_chart_labels_json|safe }};
+  const aoValues = {{ ao_chart_values_json|safe }};
+  const aoColorFor = (label) => {
+    const l = (label || "").toLowerCase();
+    if (l.includes("expired")) return "#DC2626";
+    if (l.includes("not found")) return "#64748B";
+    if (l.includes("found")) return "#0D9488";
+    if (l.includes("more info")) return "#2557D6";
+    if (l.includes("pending")) return "#F59E0B";
+    return "#94A3B8";
+  };
+  const aCtx = document.getElementById("aoStatsChart");
+  if (aCtx) {
+    new Chart(aCtx, {
+      type: "doughnut",
+      data: {
+        labels: aoLabels.length ? aoLabels : ["No Assignments"],
+        datasets: [{
+          data: aoValues.length ? aoValues : [1],
+          backgroundColor: aoLabels.length ? aoLabels.map(aoColorFor) : ["#CBD5E1"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        animation: { duration: 160 },
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

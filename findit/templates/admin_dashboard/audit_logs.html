@@ -1,0 +1,45 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Audit Logs · Admin{% endblock %}
+{% block page_title %}System Audit Logs{% endblock %}
+{% block page_subtitle %}Immutable record of security, distribution, claim, and handover actions{% endblock %}
+
+{% block content %}
+<div class="findit-surface p-3 mb-4">
+  <form method="get" class="row g-2">
+    <div class="col-md-5">
+      <input type="text" name="action" value="{{ action_q }}" class="form-control form-control-sm" placeholder="Filter by action code (e.g., AO_RESPONSE, CLAIM)...">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-findit-primary btn-sm w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="findit-surface overflow-hidden">
+  <div class="table-responsive">
+    <table class="table findit-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Action</th>
+          <th>Actor</th>
+          <th>Campus</th>
+          <th>Summary</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+          <tr>
+            <td class="small num-tabular text-muted">{{ log.created_at|date:"M d, Y H:i:s" }}</td>
+            <td class="font-mono small">{{ log.action }}</td>
+            <td class="small">{% if log.actor %}{{ log.actor.username }}{% else %}SYSTEM{% endif %}</td>
+            <td class="small font-mono">{% if log.campus %}{{ log.campus.code }}{% else %}-{% endif %}</td>
+            <td class="small">{{ log.summary }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "components/pagination.html" with page_obj=page_obj %}
+{% endblock %}

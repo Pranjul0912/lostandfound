@@ -1,0 +1,59 @@
+{% extends "base/public_base.html" %}
+{% block title %}How It Works · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 960px;">
+  <div class="mb-4">
+    <h1 class="h3 mb-2">How FindIt Works</h1>
+    <p style="color: var(--findit-muted); max-width: 60ch;">
+      A straightforward recovery process from searching found listings to verified pickup at a campus desk.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+      <div class="findit-surface p-4 h-100">
+        <div class="small fw-bold mb-2" style="color: var(--findit-royal);">1. Search or report</div>
+        <p class="small mb-0" style="color: var(--findit-muted);">
+          Browse found items right away or submit a lost item report with location and time details.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="findit-surface p-4 h-100">
+        <div class="small fw-bold mb-2" style="color: var(--findit-royal);">2. Office check</div>
+        <p class="small mb-0" style="color: var(--findit-muted);">
+          Campus Administrative Offices check physical custody logs within a 24-hour response window.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="findit-surface p-4 h-100">
+        <div class="small fw-bold mb-2" style="color: var(--findit-teal);">3. Security review</div>
+        <p class="small mb-0" style="color: var(--findit-muted);">
+          If an item isn't located within 24 hours, owners can request a targeted CCTV zone check.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <div class="findit-surface p-4 h-100">
+        <div class="small fw-bold mb-2" style="color: var(--findit-teal);">4. Verify &amp; recover</div>
+        <p class="small mb-0" style="color: var(--findit-muted);">
+          Prove ownership privately and confirm return with a dual-verified handover code.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="findit-surface p-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <h2 class="h6 mb-1">Need to report a missing or found item?</h2>
+      <p class="small mb-0" style="color: var(--findit-muted);">Submit a report or browse currently listed items across campus.</p>
+    </div>
+    <div class="d-flex gap-2 shrink-0">
+      <a href="{% url 'public:browse_found' %}" class="btn btn-sm btn-findit-outline">Browse Items</a>
+      <a href="{% url 'reports:lost_create' %}" class="btn btn-sm btn-findit-primary">Report Lost Item</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base/portal_base.html" %}
+{% block title %}CCTV Requests · {{ office.code }}{% endblock %}
+{% block page_title %}CCTV Investigation Requests{% endblock %}
+{% block page_subtitle %}{{ office.name }} · Restricted campus security queue{% endblock %}
+
+{% block content %}
+<div class="findit-filter-tabs mb-3">
+  <a href="{% url 'security_management:request_list' %}" class="findit-filter-tab {% if not filters.status %}active{% endif %}">
+    All <span class="num-tabular opacity-75">({{ quick_counts.all }})</span>
+  </a>
+  <a href="{% url 'security_management:request_list' %}?status=PENDING_REVIEW" class="findit-filter-tab {% if filters.status == 'PENDING_REVIEW' %}active{% endif %}">
+    Pending Review <span class="num-tabular opacity-75">({{ quick_counts.pending_review }})</span>
+  </a>
+  <a href="{% url 'security_management:request_list' %}?status=ACTIVE" class="findit-filter-tab {% if filters.status == 'ACTIVE' %}active{% endif %}">
+    Active Cases <span class="num-tabular opacity-75">({{ quick_counts.active }})</span>
+  </a>
+  <a href="{% url 'security_management:request_list' %}?status=COMPLETED_GROUP" class="findit-filter-tab {% if filters.status == 'COMPLETED_GROUP' %}active{% endif %}">
+    Completed <span class="num-tabular opacity-75">({{ quick_counts.completed }})</span>
+  </a>
+  <a href="{% url 'security_management:request_list' %}?status=REJECTED" class="findit-filter-tab {% if filters.status == 'REJECTED' %}active{% endif %}">
+    Rejected <span class="num-tabular opacity-75">({{ quick_counts.rejected }})</span>
+  </a>
+</div>
+
+<div class="findit-surface p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="CCTV ref, report ref, title...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Camera Zone</label>
+      <input type="text" name="location" value="{{ filters.location }}" class="form-control form-control-sm" placeholder="Corridor, gate...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">From Date</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-findit-primary btn-sm w-100">Go</button>
+    </div>
+  </form>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>CCTV Ref</th>
+            <th>Lost Report</th>
+            <th>Requester</th>
+            <th>Camera Zone</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in page_obj %}
+            <tr>
+              <td class="font-mono small">{{ req.request_reference }}</td>
+              <td>
+                <div class="fw-semibold">{{ req.lost_report.title }}</div>
+                <div class="small font-mono text-muted">{{ req.lost_report.reference_code }}</div>
+              </td>
+              <td class="small">{{ req.requester.display_name }}</td>
+              <td class="small text-muted">{{ req.cctv_location }}</td>
+              <td>{% include "components/status_badge.html" with status=req.status label=req.get_status_display %}</td>
+              <td class="text-end"><a href="{% url 'security_management:request_detail' req.pk %}" class="btn btn-sm btn-findit-outline">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-camera-video" title="No CCTV requests found" description="Try adjusting filters to inspect other campus CCTV requests." %}
+{% endif %}
+{% endblock %}

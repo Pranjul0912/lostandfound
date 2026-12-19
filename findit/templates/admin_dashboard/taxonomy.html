@@ -1,0 +1,84 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Categories &amp; Locations · Admin{% endblock %}
+{% block page_title %}Item Categories &amp; Campus Locations{% endblock %}
+{% block page_subtitle %}Configure standardized item classification, campus zones, and building directories{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-3">Add Item Category</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="kind" value="category">
+        {% for field in cat_form %}
+          {% if field.name == 'is_active' %}
+            <div class="form-check mb-3">{{ field }} <label class="form-check-label small" for="{{ field.id_for_label }}">Active</label></div>
+          {% else %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary btn-sm">Add Category</button>
+      </form>
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Categories ({{ categories|length }})</h2>
+      <ul class="list-group list-group-flush">
+        {% for c in categories %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+            <span><i class="bi {{ c.icon_name }} me-2"></i><strong>{{ c.name }}</strong></span>
+            <span class="font-mono text-muted">{{ c.slug }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-3">Add Campus Location</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="kind" value="location">
+        {% for field in loc_form %}
+          {% if field.name == 'is_active' %}
+            <div class="form-check mb-3">{{ field }} <label class="form-check-label small" for="{{ field.id_for_label }}">Active</label></div>
+          {% else %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-teal btn-sm">Add Location</button>
+      </form>
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Campus Locations ({{ locations|length }})</h2>
+      <ul class="list-group list-group-flush">
+        {% for l in locations %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2 small">
+            <div>
+              <div><strong>{{ l.campus.code }}</strong> · {{ l.building_name }}{% if l.room_or_area %} · {{ l.room_or_area }}{% endif %}</div>
+              <div class="text-muted">{{ l.get_location_type_display }}{% if l.zone_name %} · Zone: {{ l.zone_name }}{% endif %}</div>
+            </div>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="kind" value="toggle_location">
+              <input type="hidden" name="location_id" value="{{ l.pk }}">
+              <button type="submit" class="btn btn-sm btn-findit-outline">{% if l.is_active %}Active{% else %}Inactive{% endif %}</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Profile &amp; Campus Verification · FindIt{% endblock %}
+{% block page_title %}Account Profile{% endblock %}
+{% block page_subtitle %}Manage your personal information, photo, and campus verification{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4">
+      <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom" style="border-color: var(--findit-border) !important;">
+        <div class="rounded-circle overflow-hidden bg-light border d-flex align-items-center justify-content-center" style="width: 64px; height: 64px;">
+          {% if user.profile_photo %}
+            <img src="{% url 'protected_media' user.profile_photo.name %}" alt="{{ user.display_name }}" class="w-100 h-100 object-fit-cover">
+          {% else %}
+            <i class="bi bi-person fs-3 text-muted"></i>
+          {% endif %}
+        </div>
+        <div>
+          <h2 class="h5 mb-0">{{ user.display_name }}</h2>
+          <div class="meta-line">
+            <span>@{{ user.username }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ user.get_role_display }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ user.get_member_type_display }}</span>
+          </div>
+          <div class="mt-1">
+            {% if user.is_campus_verified %}
+              {% include "components/status_badge.html" with status="VERIFIED" label="Campus Verified" %}
+            {% else %}
+              {% include "components/status_badge.html" with status="PENDING" label="Verification Pending" %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" data-loading-btn novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="profile">
+        <div class="row g-3">
+          {% for field in profile_form %}
+            <div class="{% if field.name in 'first_name,last_name,phone_number,university_id' %}col-md-6{% else %}col-12{% endif %}">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-findit-primary mt-3">Save Profile Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-1">Campus Membership Verification</h2>
+      <p class="small text-muted mb-3">Keep your campus assignment and university ID up to date for seamless lost-item reporting and claims.</p>
+      <form method="post" data-loading-btn>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="membership">
+        {% for field in membership_form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-teal w-100">Submit Verification Request</button>
+      </form>
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Membership History</h2>
+      {% for m in memberships %}
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-start gap-2" style="border-color: var(--findit-border) !important;">
+          <div>
+            <div class="small fw-semibold">{{ m.campus.name }}</div>
+            <div class="small text-muted">{{ m.get_member_type_display }} · ID: <span class="font-mono">{{ m.identification_number|default:"N/A" }}</span></div>
+          </div>
+          {% include "components/status_badge.html" with status=m.verification_status label=m.get_verification_status_display %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No membership records submitted yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

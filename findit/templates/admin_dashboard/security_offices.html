@@ -1,0 +1,95 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Security Offices · Admin{% endblock %}
+{% block page_title %}Campus Security Offices{% endblock %}
+{% block page_subtitle %}Manage security desks, operating hours, and contact lines for authorized CCTV investigations{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface overflow-hidden">
+      <div class="table-responsive">
+        <table class="table findit-table">
+          <thead>
+            <tr>
+              <th>Security Office</th>
+              <th>Campus</th>
+              <th>Location &amp; Hours</th>
+              <th>Officers</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in offices %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ o.name }}</div>
+                  <div class="small font-mono text-muted">{{ o.code }}</div>
+                </td>
+                <td class="small font-mono">{{ o.campus.code }}</td>
+                <td class="small text-muted">
+                  <div>{{ o.location_details }}</div>
+                  {% if o.operating_hours %}<div>{{ o.operating_hours }}</div>{% endif %}
+                </td>
+                <td class="small num-tabular">{{ o.officers.count }}</td>
+                <td>
+                  {% if o.is_active %}
+                    {% include "components/status_badge.html" with status="VERIFIED" label="Active" %}
+                  {% else %}
+                    {% include "components/status_badge.html" with status="REJECTED" label="Inactive" %}
+                  {% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'admin_portal:security_offices' %}?edit={{ o.pk }}" class="btn btn-sm btn-findit-outline me-1">Edit</a>
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="office_id" value="{{ o.pk }}">
+                    <button type="submit" class="btn btn-sm btn-findit-outline">Toggle</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0">
+          {% if edit_instance %}Edit Security Office: {{ edit_instance.code }}{% else %}Create Security Office{% endif %}
+        </h2>
+        {% if edit_instance %}
+          <a href="{% url 'admin_portal:security_offices' %}" class="small text-decoration-none">Cancel edit</a>
+        {% endif %}
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        {% if edit_instance %}
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="office_id" value="{{ edit_instance.pk }}">
+        {% else %}
+          <input type="hidden" name="action" value="create">
+        {% endif %}
+        {% for field in form %}
+          {% if field.name == 'is_active' %}
+            <div class="form-check mb-3">{{ field }} <label class="form-check-label small" for="{{ field.id_for_label }}">Active Office</label></div>
+          {% else %}
+            <div class="mb-2">
+              <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary w-100 mt-2">
+          {% if edit_instance %}Update Security Office{% else %}Save Security Office{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

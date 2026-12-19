@@ -1,0 +1,41 @@
+{% extends "base/public_base.html" %}
+{% block title %}Sign In · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+      <div class="findit-surface p-4">
+        <h1 class="h4 mb-1">Sign in to FindIt</h1>
+        <p class="small mb-4" style="color: var(--findit-muted);">
+          Access your campus reports, matches, and office workflows.
+        </p>
+
+        <form method="post" data-loading-btn novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label for="{{ form.username.id_for_label }}" class="form-label small fw-semibold">Username</label>
+            {{ form.username }}
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <label for="{{ form.password.id_for_label }}" class="form-label small fw-semibold">Password</label>
+              <a href="{% url 'accounts:password_reset' %}" class="small text-decoration-none">Forgot?</a>
+            </div>
+            {{ form.password }}
+          </div>
+          <button type="submit" class="btn btn-findit-primary w-100 mt-2">Sign In</button>
+        </form>
+
+        <div class="border-top mt-4 pt-3 text-center small" style="border-color: var(--findit-border) !important;">
+          New here?
+          <a href="{% url 'accounts:register' %}" class="fw-semibold text-decoration-none" style="color: var(--findit-royal);">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

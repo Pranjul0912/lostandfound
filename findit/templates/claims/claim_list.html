@@ -1,0 +1,77 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Ownership Claims · FindIt{% endblock %}
+{% block page_title %}Ownership Claims{% endblock %}
+{% block page_subtitle %}Claims you submitted and incoming claims awaiting your review as an item finder{% endblock %}
+
+{% block content %}
+<div class="findit-surface p-4 mb-4">
+  <h2 class="h6 mb-3">Claims You Submitted</h2>
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>Claim Ref</th>
+            <th>Found Item</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+            <tr>
+              <td class="font-mono small">{{ c.claim_reference }}</td>
+              <td>
+                <div class="fw-semibold">{{ c.found_report.title }}</div>
+                <div class="small font-mono text-muted">{{ c.found_report.reference_code }}</div>
+              </td>
+              <td class="small num-tabular">{{ c.created_at|date:"M d, Y" }}</td>
+              <td>{% include "components/status_badge.html" with status=c.status label=c.get_status_display %}</td>
+              <td class="text-end"><a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-outline">Details</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  {% else %}
+    <p class="small text-muted mb-0">You have not submitted any ownership claims yet. Inspect a matching item in the Found Catalog to submit a private claim.</p>
+  {% endif %}
+</div>
+
+<div class="findit-surface p-4">
+  <h2 class="h6 mb-3">Claims Received on Items You Found</h2>
+  {% if received_claims %}
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>Claim Ref</th>
+            <th>Found Item</th>
+            <th>Claimant</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in received_claims %}
+            <tr>
+              <td class="font-mono small">{{ c.claim_reference }}</td>
+              <td>
+                <div class="fw-semibold">{{ c.found_report.title }}</div>
+                <div class="small font-mono text-muted">{{ c.found_report.reference_code }}</div>
+              </td>
+              <td class="small">{{ c.claimant.display_name }}</td>
+              <td>{% include "components/status_badge.html" with status=c.status label=c.get_status_display %}</td>
+              <td class="text-end"><a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-primary">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">No incoming ownership claims to review.</p>
+  {% endif %}
+</div>
+{% endblock %}

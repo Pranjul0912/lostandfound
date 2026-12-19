@@ -1,0 +1,137 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ found.title }} · FindIt{% endblock %}
+{% block page_title %}{{ found.title }}{% endblock %}
+{% block page_subtitle %}{{ found.reference_code }} · {{ found.category.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface overflow-hidden mb-3">
+      <div class="item-media-frame" style="aspect-ratio: 16 / 10; border-radius: 0;">
+        {% if found.image %}
+          <img src="{% url 'protected_media' found.image.name %}" alt="{{ found.title }}">
+        {% else %}
+          <i class="bi {{ found.category.icon_name|default:'bi-box-seam' }} fs-1"></i>
+          <span class="small">No photo uploaded for this item</span>
+        {% endif %}
+      </div>
+      {% if found.secondary_image %}
+        <div class="p-3 border-top" style="border-color: var(--findit-border) !important;">
+          <div class="small text-muted mb-2">Additional photo</div>
+          <div class="item-media-frame" style="max-width: 240px;">
+            <img src="{% url 'protected_media' found.secondary_image.name %}" alt="{{ found.title }} additional angle">
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="findit-surface p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+        <div class="meta-line">
+          <span class="font-mono">{{ found.reference_code }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Posted {{ found.created_at|date:"M d, Y" }}</span>
+          {% if found.is_demo %}
+            <span aria-hidden="true">·</span>
+            <span class="sample-flag">Sample</span>
+          {% endif %}
+        </div>
+        {% include "components/status_badge.html" with status=found.status label=found.get_status_display %}
+      </div>
+
+      <p class="mb-3">{{ found.description }}</p>
+
+      <dl class="row g-2 small border-top pt-3 mb-0" style="border-color: var(--findit-border) !important;">
+        <dt class="col-sm-4 text-muted fw-normal">Found Date</dt>
+        <dd class="col-sm-8 mb-0 fw-semibold num-tabular">{{ found.found_date|date:"M d, Y" }}{% if found.found_time_approx %} · {{ found.found_time_approx|time:"H:i" }}{% endif %}</dd>
+
+        <dt class="col-sm-4 text-muted fw-normal">Location Found</dt>
+        <dd class="col-sm-8 mb-0 fw-semibold">{{ found.building }}{% if found.floor %}, Floor {{ found.floor }}{% endif %} — {{ found.specific_location }}</dd>
+
+        <dt class="col-sm-4 text-muted fw-normal">Colour / Brand</dt>
+        <dd class="col-sm-8 mb-0 fw-semibold">{{ found.color|default:"Unspecified" }} / {{ found.brand|default:"Unspecified" }}</dd>
+
+        <dt class="col-sm-4 text-muted fw-normal">Current Custody</dt>
+        <dd class="col-sm-8 mb-0 fw-semibold">{{ found.current_storage_location }}</dd>
+
+        {% if found.identifying_features %}
+          <dt class="col-sm-4 text-muted fw-normal">Visible Markings</dt>
+          <dd class="col-sm-8 mb-0">{{ found.identifying_features }}</dd>
+        {% endif %}
+      </dl>
+
+      {% if custody_office %}
+        <div class="findit-surface-muted p-3 mt-3 small">
+          <div class="fw-semibold" style="color: var(--findit-navy);">{{ custody_office.name }} ({{ custody_office.code }})</div>
+          <div class="text-muted">
+            {{ custody_office.building }}{% if custody_office.office_room %} · {{ custody_office.office_room }}{% endif %}
+            {% if custody_office.operating_hours %} · {{ custody_office.operating_hours }}{% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    {% if not can_manage_claims %}
+      <div class="findit-surface p-4 mb-3">
+        <h2 class="h6 mb-1">Claim Ownership</h2>
+        <p class="small text-muted mb-3">{{ claim_eligibility.reason }}</p>
+        {% if user_claim %}
+          <a href="{% url 'claims:claim_detail' user_claim.pk %}" class="btn btn-findit-primary w-100">Open My Claim ({{ user_claim.claim_reference }})</a>
+        {% elif claim_eligibility.eligible %}
+          <a href="{% url 'claims:submit_claim' found.pk %}" class="btn btn-findit-primary w-100">Submit Ownership Claim</a>
+          {% if past_user_claim %}
+            <div class="mt-2 small text-muted text-center">
+              Previous claim <a href="{% url 'claims:claim_detail' past_user_claim.pk %}" class="font-mono text-decoration-none">{{ past_user_claim.claim_reference }}</a> ({{ past_user_claim.get_status_display }})
+            </div>
+          {% endif %}
+        {% elif past_user_claim %}
+          <a href="{% url 'claims:claim_detail' past_user_claim.pk %}" class="btn btn-findit-outline w-100">View Previous Claim ({{ past_user_claim.claim_reference }})</a>
+        {% else %}
+          <button type="button" class="btn btn-findit-outline w-100" disabled>Claims Currently Unavailable</button>
+        {% endif %}
+      </div>
+
+      <div class="findit-surface p-4 mb-3">
+        <h2 class="h6 mb-1">Message Finder</h2>
+        <p class="small text-muted mb-3">Send a question via the platform without exposing personal phone or email details.</p>
+        {% if existing_contact_req %}
+          <p class="small text-muted mb-2">Request status: <strong>{{ existing_contact_req.get_status_display }}</strong></p>
+          <a href="{% url 'messaging:inbox' %}" class="btn btn-findit-outline btn-sm w-100">Open Messages</a>
+        {% else %}
+          <form method="post" action="{% url 'messaging:send_contact_request' %}" data-loading-btn>
+            {% csrf_token %}
+            <input type="hidden" name="found_report_id" value="{{ found.pk }}">
+            <div class="mb-2">
+              <textarea name="initial_message" rows="3" class="form-control form-control-sm" placeholder="Ask a clarifying question about this item..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-findit-outline btn-sm w-100">Send Request</button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div class="text-end">
+        <a href="{% url 'reports:dispute_create' %}?target_type=FOUND_REPORT&target_id={{ found.pk }}" class="small text-muted text-decoration-none">
+          Report an issue with this listing
+        </a>
+      </div>
+    {% else %}
+      <div class="findit-surface p-4 mb-3">
+        <h2 class="h6 mb-3">Ownership Claims ({{ finder_claims|length }})</h2>
+        {% for c in finder_claims %}
+          <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2" style="border-color: var(--findit-border) !important;">
+            <div class="min-w-0">
+              <div class="small fw-semibold text-truncate">{{ c.claimant.display_name }}</div>
+              <div class="small text-muted font-mono">{{ c.claim_reference }} · {{ c.get_status_display }}</div>
+            </div>
+            <a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-primary shrink-0">Review</a>
+          </div>
+        {% empty %}
+          <p class="small text-muted mb-0">No ownership claims submitted yet.</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

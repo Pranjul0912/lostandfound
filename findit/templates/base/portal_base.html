@@ -1,0 +1,201 @@
+{% extends "base/base.html" %}
+
+{% block body %}
+<div class="portal-shell">
+  <div id="portalSidebarBackdrop" class="portal-sidebar-backdrop"></div>
+  <aside id="portalSidebar" class="portal-sidebar" aria-label="Portal Navigation">
+    <div class="portal-sidebar-brand">
+      <a href="{% url 'public:landing' %}" class="d-inline-flex align-items-center gap-2">
+        <span class="findit-wordmark-mark" aria-hidden="true"><i class="bi bi-compass"></i></span>
+        <span>FindIt</span>
+      </a>
+      <button id="sidebarCloseBtn" type="button" class="btn btn-sm d-lg-none" style="color: var(--findit-muted);" aria-label="Close navigation">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    {% if user.campus %}
+      <div class="px-3 py-2 border-bottom" style="border-color: var(--findit-border) !important;">
+        <div class="small fw-semibold text-truncate" style="color: var(--findit-navy);">
+          {{ user.campus.name }}
+        </div>
+        <div class="small text-truncate" style="color: var(--findit-muted); font-size: 0.74rem;">
+          {{ user.campus.code }}{% if user.campus.institution_label %} · {{ user.campus.institution_label }}{% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="flex-grow-1 overflow-auto pb-4">
+      {% if user.role == 'AO_OFFICER' %}
+        <div class="portal-nav-section">AO Workspace</div>
+        <a href="{% url 'ao_management:dashboard' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'ao_management' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i><span>Overview</span>
+        </a>
+        <a href="{% url 'ao_management:assignment_list' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'ao_management' and 'assignment' in request.resolver_match.url_name and request.GET.status != 'EXPIRED' %}active{% endif %}">
+          <i class="bi bi-inbox"></i><span>Assigned Queue</span>
+        </a>
+        <a href="{% url 'ao_management:assignment_list' %}?status=EXPIRED" class="portal-nav-link {% if request.resolver_match.namespace == 'ao_management' and request.GET.status == 'EXPIRED' %}active{% endif %}">
+          <i class="bi bi-hourglass-bottom"></i><span>Overdue</span>
+        </a>
+        <a href="{% url 'ao_management:history' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
+          <i class="bi bi-clock-history"></i><span>History</span>
+        </a>
+        <a href="{% url 'claims:claim_list' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'claims' %}active{% endif %}">
+          <i class="bi bi-patch-check"></i><span>Ownership Claims</span>
+        </a>
+
+      {% elif user.role == 'SECURITY_OFFICER' %}
+        <div class="portal-nav-section">Security Workspace</div>
+        <a href="{% url 'security_management:dashboard' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'security_management' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-shield-check"></i><span>Overview</span>
+        </a>
+        <a href="{% url 'security_management:request_list' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'security_management' and 'request' in request.resolver_match.url_name %}active{% endif %}">
+          <i class="bi bi-camera-video"></i><span>CCTV Requests</span>
+        </a>
+        <a href="{% url 'security_management:history' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
+          <i class="bi bi-journal-text"></i><span>Investigations</span>
+        </a>
+
+      {% elif user.role == 'ADMIN' or user.is_superuser %}
+        <div class="portal-nav-section">Administration</div>
+        <a href="{% url 'admin_portal:dashboard' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'admin_portal' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2"></i><span>Overview</span>
+        </a>
+        <a href="{% url 'admin_portal:users' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}">
+          <i class="bi bi-people"></i><span>Users &amp; Roles</span>
+        </a>
+        <a href="{% url 'admin_portal:campuses' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'campuses' %}active{% endif %}">
+          <i class="bi bi-buildings"></i><span>Campuses</span>
+        </a>
+        <a href="{% url 'admin_portal:ao_offices' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'ao_offices' %}active{% endif %}">
+          <i class="bi bi-building-check"></i><span>AO Offices</span>
+        </a>
+        <a href="{% url 'admin_portal:security_offices' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'security_offices' %}active{% endif %}">
+          <i class="bi bi-shield-lock"></i><span>Security Offices</span>
+        </a>
+        <a href="{% url 'admin_portal:taxonomy' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'taxonomy' %}active{% endif %}">
+          <i class="bi bi-tags"></i><span>Categories &amp; Locations</span>
+        </a>
+        <a href="{% url 'admin_portal:operations' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'operations' %}active{% endif %}">
+          <i class="bi bi-clipboard-data"></i><span>Operations</span>
+        </a>
+        <a href="{% url 'admin_portal:audit_logs' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'audit_logs' %}active{% endif %}">
+          <i class="bi bi-file-earmark-lock"></i><span>Audit Logs</span>
+        </a>
+
+      {% else %}
+        <div class="portal-nav-section">Workspace</div>
+        <a href="{% url 'reports:user_dashboard' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'user_dashboard' %}active{% endif %}">
+          <i class="bi bi-house-door"></i><span>Overview</span>
+        </a>
+        <a href="{% url 'reports:lost_list' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'lost_list' or request.resolver_match.url_name == 'lost_detail' %}active{% endif %}">
+          <i class="bi bi-search"></i><span>My Lost Reports</span>
+        </a>
+        <a href="{% url 'reports:found_list' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'found_list' or request.resolver_match.url_name == 'found_detail' %}active{% endif %}">
+          <i class="bi bi-grid"></i><span>Found Items</span>
+        </a>
+        <a href="{% url 'reports:matches' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'matches' %}active{% endif %}">
+          <i class="bi bi-stars"></i><span>My Matches</span>
+        </a>
+        <a href="{% url 'claims:claim_list' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'claims' %}active{% endif %}">
+          <i class="bi bi-patch-check"></i><span>My Claims</span>
+        </a>
+        <a href="{% url 'reports:recovery_history' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'recovery_history' %}active{% endif %}">
+          <i class="bi bi-check2-circle"></i><span>Recoveries</span>
+        </a>
+        <a href="{% url 'security_management:user_cctv_list' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'user_cctv_list' %}active{% endif %}">
+          <i class="bi bi-camera-video"></i><span>CCTV Requests</span>
+        </a>
+      {% endif %}
+
+      <div class="portal-nav-section mt-2">Account</div>
+      {% if user.role == 'USER' %}
+        <a href="{% url 'messaging:inbox' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'messaging' %}active{% endif %}">
+          <i class="bi bi-chat-dots"></i><span>Messages</span>
+        </a>
+      {% endif %}
+      <a href="{% url 'notifications:list' %}" class="portal-nav-link {% if request.resolver_match.namespace == 'notifications' %}active{% endif %}">
+        <i class="bi bi-bell"></i><span>Notifications</span>
+        {% if unread_notifications_count %}
+          <span class="ms-auto badge rounded-pill text-bg-primary num-tabular">{{ unread_notifications_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'accounts:profile' %}" class="portal-nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        <i class="bi bi-person-circle"></i><span>Profile</span>
+      </a>
+    </div>
+
+    <div class="p-3 border-top" style="border-color: var(--findit-border) !important;">
+      <div class="small fw-semibold text-truncate" style="color: var(--findit-navy);">{{ user.display_name }}</div>
+      <div class="small mb-2" style="color: var(--findit-muted); font-size: 0.76rem;">
+        {{ user.get_role_display }}{% if user.campus %} · {{ user.campus.code }}{% endif %}
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-findit-outline w-100">Sign Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="portal-main">
+    <header class="portal-topbar">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button id="sidebarToggleBtn" type="button" class="btn btn-sm btn-findit-outline" aria-label="Toggle sidebar">
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="min-w-0">
+          <div class="fw-semibold text-truncate" style="color: var(--findit-navy);">
+            {% block page_title %}Portal Workspace{% endblock %}
+          </div>
+          <div class="small text-truncate" style="color: var(--findit-muted); font-size: 0.78rem;">
+            {% block page_subtitle %}{% if user.campus %}{{ user.campus.name }} ({{ user.campus.code }}){% else %}FindIt Workspace{% endif %}{% endblock %}
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 shrink-0">
+        <div class="dropdown">
+          <button class="btn btn-sm btn-findit-outline position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Open notifications">
+            <i class="bi bi-bell"></i>
+            {% if unread_notifications_count %}
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger num-tabular">
+                {{ unread_notifications_count }}
+              </span>
+            {% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 shadow-sm" style="width: 310px; border-color: var(--findit-border);">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+              <span class="fw-semibold small">Notifications</span>
+              <a href="{% url 'notifications:list' %}" class="small text-decoration-none">View all</a>
+            </div>
+            {% for notif in recent_notifications %}
+              <a href="{% url 'notifications:open' notif.pk %}" class="dropdown-item py-2 border-bottom text-wrap {% if not notif.is_read %}bg-light{% endif %}">
+                <div class="small fw-semibold">{{ notif.title }}</div>
+                <div class="small text-muted">{{ notif.created_at|timesince }} ago</div>
+              </a>
+            {% empty %}
+              <div class="p-3 text-center small text-muted">No notifications yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% block topbar_action %}{% endblock %}
+      </div>
+    </header>
+
+    <main class="portal-content">
+      {% if messages %}
+        <div class="mb-3">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show auto-dismiss" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

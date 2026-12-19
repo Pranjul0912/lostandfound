@@ -1,0 +1,43 @@
+{% extends "base/portal_base.html" %}
+{% block title %}AO Response History · FindIt{% endblock %}
+{% block page_title %}AO Office Response History{% endblock %}
+{% block page_subtitle %}{{ office.name }} ({{ office.code }}) · Recorded office custody actions{% endblock %}
+
+{% block content %}
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>Report</th>
+            <th>Item</th>
+            <th>Officer</th>
+            <th>Response</th>
+            <th>Remarks &amp; Custody</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in page_obj %}
+            <tr>
+              <td class="font-mono small"><a href="{% url 'ao_management:assignment_detail' r.assignment.pk %}">{{ r.assignment.lost_report.reference_code }}</a></td>
+              <td class="fw-semibold">{{ r.assignment.lost_report.title }}</td>
+              <td class="small">{{ r.officer.display_name }}</td>
+              <td>{% include "components/status_badge.html" with status=r.status label=r.get_status_display %}</td>
+              <td class="small">
+                <div>{{ r.remarks|truncatechars:85 }}</div>
+                {% if r.storage_note %}<div class="text-muted">Storage: {{ r.storage_note }}</div>{% endif %}
+              </td>
+              <td class="small text-muted num-tabular">{{ r.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-clock-history" title="No responses submitted yet" description="Responses recorded on assigned lost item reports will appear here." %}
+{% endif %}
+{% endblock %}

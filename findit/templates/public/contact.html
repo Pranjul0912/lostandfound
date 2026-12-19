@@ -1,0 +1,69 @@
+{% extends "base/public_base.html" %}
+{% block title %}Contact &amp; Support Desks · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 980px;">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="findit-surface p-4">
+        <h1 class="h4 mb-1">Contact Campus Support</h1>
+        <p class="small mb-4" style="color: var(--findit-muted);">
+          Send an inquiry to your campus FindIt desk for help with claims, custody pickups, or account verification.
+        </p>
+        <form method="post" data-loading-btn novalidate>
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-findit-primary">Send Message</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="findit-surface p-4 mb-3">
+        <h2 class="h6 mb-3">Campus Support Directory</h2>
+        {% for campus in campuses %}
+          <div class="pb-3 mb-3 border-bottom" style="border-color: var(--findit-border) !important;">
+            <div class="fw-semibold small">{{ campus.name }} <span class="font-mono text-muted">({{ campus.code }})</span></div>
+            {% if campus.service_hours %}
+              <div class="small" style="color: var(--findit-teal);">{{ campus.service_hours }}</div>
+            {% endif %}
+            <div class="small mt-1" style="color: var(--findit-muted);">
+              {{ campus.contact_email }}{% if campus.contact_phone %} · {{ campus.contact_phone }}{% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="small text-muted mb-0">No active campuses configured.</p>
+        {% endfor %}
+      </div>
+
+      {% if ao_offices or security_offices %}
+        <div class="findit-surface p-4">
+          <h2 class="h6 mb-3">AO &amp; Security Desks</h2>
+          {% for ao in ao_offices|slice:":4" %}
+            <div class="small mb-2 pb-2 border-bottom" style="border-color: var(--findit-border) !important;">
+              <div class="fw-semibold">{{ ao.name }} <span class="font-mono text-muted">({{ ao.code }})</span></div>
+              <div style="color: var(--findit-muted);">{{ ao.building }}{% if ao.office_room %} · {{ ao.office_room }}{% endif %}</div>
+              <div style="color: var(--findit-muted);">{{ ao.operating_hours|default:"Campus Office Hours" }}{% if ao.phone %} · {{ ao.phone }}{% endif %}</div>
+            </div>
+          {% endfor %}
+          {% for sec in security_offices|slice:":3" %}
+            <div class="small mb-2">
+              <div class="fw-semibold">{{ sec.name }} <span class="font-mono text-muted">({{ sec.code }})</span></div>
+              <div style="color: var(--findit-muted);">{{ sec.location_details }}</div>
+              <div style="color: var(--findit-muted);">{{ sec.operating_hours|default:"24/7 Campus Security Desk" }}{% if sec.phone %} · {{ sec.phone }}{% endif %}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

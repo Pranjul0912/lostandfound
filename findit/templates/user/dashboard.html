@@ -1,0 +1,251 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Overview · FindIt{% endblock %}
+{% block page_title %}Campus Member Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ user.first_name|default:user.display_name }}{% if user.campus %} · {{ user.campus.name }}{% endif %}{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'reports:found_create' %}" class="btn btn-findit-outline btn-sm d-none d-sm-inline-flex">Report Found</a>
+  <a href="{% url 'reports:lost_create' %}" class="btn btn-findit-primary btn-sm">Report Lost Item</a>
+{% endblock %}
+
+{% block content %}
+{% if membership_notice %}
+  <div class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3" role="alert">
+    <div class="small"><i class="bi bi-exclamation-triangle me-2"></i>{{ membership_notice }}</div>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-findit-outline shrink-0">Update Profile</a>
+  </div>
+{% endif %}
+
+{% if pending_handovers %}
+  <div class="findit-guidance-bar tone-teal mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <div class="fw-semibold small" style="color: var(--findit-navy);">
+          Pending Handover ({{ pending_handovers|length }})
+        </div>
+        <div class="small" style="color: var(--findit-muted);">
+          {% with first_h=pending_handovers.0 %}
+            {{ first_h.handover_reference }} · {{ first_h.found_report.title }} · {{ first_h.meeting_location }}
+          {% endwith %}
+        </div>
+      </div>
+      <a href="{% url 'handovers:detail' pending_handovers.0.pk %}" class="btn btn-findit-teal btn-sm">Confirm Handover</a>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Active Lost Reports</div>
+      <div class="findit-kpi-value">{{ stats.active_reports }}</div>
+      <div class="findit-kpi-note">{{ stats.total_lost }} total submitted</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Pending Office Checks</div>
+      <div class="findit-kpi-value" style="color: var(--findit-royal);">{{ stats.pending_ao }}</div>
+      <div class="findit-kpi-note">{{ stats.expired_ao }} expired</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Active Claims</div>
+      <div class="findit-kpi-value">{{ stats.active_claims }}</div>
+      <div class="findit-kpi-note">{{ stats.cctv_requests }} CCTV request{{ stats.cctv_requests|pluralize }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Recovered Items</div>
+      <div class="findit-kpi-value" style="color: var(--findit-teal);">{{ stats.recovered_items }}</div>
+      <div class="findit-kpi-note">{{ stats.total_found }} found posted</div>
+    </div>
+  </div>
+</div>
+
+<div class="findit-surface mb-4 overflow-hidden">
+  <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--findit-border) !important;">
+    <h2 class="h6 mb-0">Active Lost Reports</h2>
+    <a href="{% url 'reports:lost_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--findit-royal);">View all ({{ stats.total_lost }}) &rarr;</a>
+  </div>
+
+  {% if recent_lost %}
+    <div class="table-responsive">
+      <table class="table findit-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Item</th>
+            <th>Status</th>
+            <th>Office Checks</th>
+            <th>Next Step</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in recent_lost %}
+            <tr>
+              <td class="font-mono small text-nowrap">{{ item.reference_code }}</td>
+              <td>
+                <div class="fw-semibold">{{ item.title }}</div>
+                <div class="meta-line">
+                  <span>{{ item.category.name }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.building }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="num-tabular">{{ item.lost_date|date:"M d" }}</span>
+                </div>
+              </td>
+              <td>{% include "components/status_badge.html" with status=item.status label=item.get_status_display %}</td>
+              <td class="small num-tabular text-nowrap">
+                <div>{{ item.ao_responded_count }} / {{ item.ao_total_count }}</div>
+                <div class="text-muted">
+                  {% if item.ao_found_count > 0 %}
+                    Located by AO
+                  {% elif item.ao_pending_count > 0 %}
+                    Distributed ({{ item.ao_total_count }})
+                  {% elif item.status == 'AO_EXPIRED' %}
+                    Window expired
+                  {% else %}
+                    Checks complete
+                  {% endif %}
+                </div>
+              </td>
+              <td class="small text-muted" style="max-width: 240px;">
+                {% if item.next_action_info %}
+                  <span class="text-truncate d-inline-block w-100">{{ item.next_action_info.title }}</span>
+                {% elif item.latest_ao_response %}
+                  <span class="text-truncate d-inline-block w-100">{{ item.latest_ao_response.assignment.ao_office.code }}: {{ item.latest_ao_response.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'reports:lost_detail' item.pk %}" class="btn btn-sm btn-findit-outline">Open</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4">
+      {% include "components/empty_state.html" with icon="bi-search" title="No active lost reports" description="Report a missing item to alert campus offices and start matching." cta_url="/portal/lost/new/" cta_label="Report Lost Item" %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0">Potential Matches</h2>
+        <a href="{% url 'reports:matches' %}" class="small text-decoration-none fw-semibold" style="color: var(--findit-royal);">See all &rarr;</a>
+      </div>
+      {% if suggested_matches %}
+        <div class="d-flex flex-column gap-2">
+          {% for m in suggested_matches %}
+            <div class="p-2 border rounded d-flex align-items-center justify-content-between gap-3" style="border-color: var(--findit-border) !important;">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="item-thumb-sm">
+                  {% if m.found_report.image %}
+                    <img src="{% url 'protected_media' m.found_report.image.name %}" alt="{{ m.found_report.title }}">
+                  {% else %}
+                    <i class="bi {{ m.found_report.category.icon_name|default:'bi-box-seam' }} fs-5"></i>
+                  {% endif %}
+                </div>
+                <div class="min-w-0">
+                  <div class="meta-line mb-1">
+                    <strong class="num-tabular" style="color: var(--findit-teal);">{{ m.score }}% match</strong>
+                    <span aria-hidden="true">·</span>
+                    <span>For {{ m.lost_report.reference_code }}</span>
+                  </div>
+                  <div class="fw-semibold small text-truncate">{{ m.found_report.title }}</div>
+                  <div class="small text-muted text-truncate">{{ m.found_report.building }} · {{ m.found_report.found_date|date:"M d, Y" }}</div>
+                </div>
+              </div>
+              <a href="{% url 'reports:found_detail' m.found_report.pk %}" class="btn btn-sm btn-findit-outline shrink-0">Inspect</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No potential matches yet. <a href="{% url 'reports:found_list' %}" class="text-decoration-none">Browse found items</a>.</p>
+      {% endif %}
+    </div>
+
+    {% if incoming_claims %}
+      <div class="findit-surface p-3">
+        <h2 class="h6 mb-3">Incoming Claims to Review</h2>
+        {% for c in incoming_claims %}
+          <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2" style="border-color: var(--findit-border) !important;">
+            <div class="min-w-0">
+              <div class="small fw-semibold text-truncate">{{ c.found_report.title }}</div>
+              <div class="small text-muted">{{ c.claim_reference }} · By {{ c.claimant.display_name }}</div>
+            </div>
+            <a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-primary shrink-0">Review</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">My Claims</h2>
+        <a href="{% url 'claims:claim_list' %}" class="small text-decoration-none" style="color: var(--findit-royal);">All claims &rarr;</a>
+      </div>
+      {% for c in recent_claims|slice:":4" %}
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2" style="border-color: var(--findit-border) !important;">
+          <div class="min-w-0">
+            <div class="small fw-semibold text-truncate">{{ c.found_report.title }}</div>
+            <div class="small text-muted d-flex align-items-center gap-2 flex-wrap">
+              <span class="font-mono">{{ c.claim_reference }}</span>
+              {% include "components/status_badge.html" with status=c.status label=c.get_status_display %}
+            </div>
+          </div>
+          <a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-outline shrink-0">Open</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No claims submitted yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="findit-surface p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">My Found Reports</h2>
+        <a href="{% url 'reports:found_create' %}" class="small text-decoration-none" style="color: var(--findit-royal);">Report Found &rarr;</a>
+      </div>
+      {% for f in my_found_reports %}
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2" style="border-color: var(--findit-border) !important;">
+          <div class="min-w-0">
+            <div class="small fw-semibold text-truncate">{{ f.title }}</div>
+            <div class="small text-muted d-flex align-items-center gap-2 flex-wrap">
+              <span class="font-mono">{{ f.reference_code }}</span>
+              {% include "components/status_badge.html" with status=f.status label=f.get_status_display %}
+            </div>
+          </div>
+          <a href="{% url 'reports:found_detail' f.pk %}" class="btn btn-sm btn-findit-outline shrink-0">Open</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No found items posted yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="findit-surface p-3">
+      <h2 class="h6 mb-3">Recent Activity</h2>
+      <ul class="findit-timeline">
+        {% for log in recent_activity|slice:":5" %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker"></span>
+            <div class="small fw-semibold">{{ log.summary }}</div>
+            <div class="small text-muted">{{ log.created_at|timesince }} ago</div>
+          </li>
+        {% empty %}
+          <li class="small text-muted">No recent activity logged yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

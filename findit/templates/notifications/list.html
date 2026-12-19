@@ -1,0 +1,51 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Notifications · FindIt{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}Live database updates across lost reports, AO offices, security reviews, claims, and handovers{% endblock %}
+
+{% block topbar_action %}
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-findit-outline btn-sm">Mark All Read</button>
+  </form>
+{% endblock %}
+
+{% block content %}
+<div class="findit-filter-tabs mb-3">
+  <a href="{% url 'notifications:list' %}" class="findit-filter-tab {% if status_filter != 'unread' %}active{% endif %}">All Notifications</a>
+  <a href="{% url 'notifications:list' %}?status=unread" class="findit-filter-tab {% if status_filter == 'unread' %}active{% endif %}">Unread Only</a>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="list-group list-group-flush">
+      {% for n in page_obj %}
+        <a href="{% url 'notifications:open' n.pk %}" class="list-group-item list-group-item-action p-3 {% if not n.is_read %}bg-light{% endif %}">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <div class="meta-line mb-1">
+                <span>{{ n.get_event_type_display }}</span>
+                {% if n.campus %}
+                  <span aria-hidden="true">·</span>
+                  <span>{{ n.campus.code }}</span>
+                {% endif %}
+              </div>
+              <div class="fw-semibold small">{{ n.title }}</div>
+              <div class="small text-muted mt-1">{{ n.message }}</div>
+            </div>
+            <div class="text-end shrink-0">
+              <div class="small text-muted num-tabular">{{ n.created_at|date:"M d, H:i" }}</div>
+              {% if not n.is_read %}
+                <span class="status-tag status-active mt-1">Unread</span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-bell" title="You are all caught up" description="No notifications match your selected filter." %}
+{% endif %}
+{% endblock %}

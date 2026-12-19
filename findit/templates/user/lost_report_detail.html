@@ -1,0 +1,346 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ report.reference_code }} · Lost Report Traceability{% endblock %}
+{% block page_title %}{{ report.title }}{% endblock %}
+{% block page_subtitle %}{{ report.reference_code }} · {{ report.campus.institution_label|default:report.campus.name }} · Updated {{ report.updated_at|date:"M d, Y H:i" }}{% endblock %}
+
+{% block content %}
+{% if report.distribution_warning %}
+  <div class="alert alert-warning mb-4">
+    <strong>Administrative Configuration Notice:</strong> {{ report.distribution_warning }}
+  </div>
+{% endif %}
+
+{% if next_action %}
+  <div class="findit-guidance-bar tone-{{ next_action.tone|default:'neutral' }} mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <div class="small fw-semibold text-uppercase" style="color: var(--findit-muted); letter-spacing: 0.04em;">Recommended Next Step</div>
+        <div class="fw-bold" style="color: var(--findit-navy);">{{ next_action.title }}</div>
+        <div class="small" style="color: var(--findit-muted);">{{ next_action.description }}</div>
+      </div>
+      {% if next_action.cta_url and next_action.cta_label %}
+        <a href="{{ next_action.cta_url }}" class="btn btn-findit-primary btn-sm shrink-0">{{ next_action.cta_label }}</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+          <div class="meta-line mb-1">
+            <span class="font-mono">{{ report.reference_code }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ report.category.name }}</span>
+            <span aria-hidden="true">·</span>
+            <span>Lost {{ report.lost_date|date:"M d, Y" }}{% if report.lost_time_approx %} at {{ report.lost_time_approx|time:"H:i" }}{% endif %}</span>
+            {% if report.is_demo %}
+              <span aria-hidden="true">·</span>
+              <span class="sample-flag">Sample Record</span>
+            {% endif %}
+          </div>
+          <h2 class="h5 mb-0">{{ report.title }}</h2>
+        </div>
+        {% include "components/status_badge.html" with status=report.status label=report.get_status_display %}
+      </div>
+
+      {% if report.image %}
+        <div class="mb-3 rounded overflow-hidden border" style="max-height: 320px; border-color: var(--findit-border) !important;">
+          <img src="{% url 'protected_media' report.image.name %}" alt="{{ report.title }}" class="w-100 object-fit-cover" style="max-height: 320px;">
+        </div>
+      {% endif %}
+
+      <p class="mb-3">{{ report.description }}</p>
+
+      <div class="row g-3 small border-top pt-3" style="border-color: var(--findit-border) !important;">
+        <div class="col-sm-6"><strong>Location:</strong> {{ report.building }}{% if report.floor %}, Floor {{ report.floor }}{% endif %} — {{ report.specific_location }}</div>
+        <div class="col-sm-6"><strong>Colour / Brand:</strong> {{ report.color|default:"Unspecified" }} / {{ report.brand|default:"Unspecified" }}</div>
+        <div class="col-sm-6"><strong>Submitted:</strong> <span class="num-tabular">{{ report.created_at|date:"M d, Y H:i" }} UTC</span></div>
+        <div class="col-sm-6"><strong>Last Updated:</strong> <span class="num-tabular">{{ report.updated_at|date:"M d, Y H:i" }} UTC</span></div>
+        {% if report.identifying_features %}
+          <div class="col-12"><strong>Identifying Features:</strong> {{ report.identifying_features }}</div>
+        {% endif %}
+        {% if report.additional_info %}
+          <div class="col-12"><strong>Additional Info:</strong> {{ report.additional_info }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h6 mb-0">Administrative Office Distribution &amp; 24-Hour Checks</h2>
+          <div class="small text-muted">Each campus AO office investigates independently with its own hours, remarks, and custody records.</div>
+        </div>
+        <span class="small font-mono text-muted">{{ assignments|length }} Office(s)</span>
+      </div>
+
+      {% if assignments %}
+        <div class="table-responsive mb-3">
+          <table class="table findit-table">
+            <thead>
+              <tr>
+                <th>AO Office &amp; Desk Info</th>
+                <th>Deadline (UTC)</th>
+                <th>Status</th>
+                <th>Latest Office Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in assignments %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ a.ao_office.name }} <span class="font-mono text-muted small">({{ a.ao_office.code }})</span></div>
+                    <div class="small text-muted">
+                      {{ a.ao_office.building }}{% if a.ao_office.office_room %} · {{ a.ao_office.office_room }}{% endif %}
+                    </div>
+                    {% if a.ao_office.operating_hours or a.ao_office.phone %}
+                      <div class="small text-muted">
+                        {{ a.ao_office.operating_hours }}{% if a.ao_office.phone %} · {{ a.ao_office.phone }}{% endif %}
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td class="small num-tabular">
+                    <div>{{ a.deadline_at|date:"M d, Y H:i" }}</div>
+                    <div class="text-muted">{% if a.notification_sent %}Sent {{ a.notification_sent_at|date:"M d, H:i" }}{% else %}Queued{% endif %}</div>
+                  </td>
+                  <td>{% include "components/status_badge.html" with status=a.status label=a.get_status_display %}</td>
+                  <td class="small">
+                    {% if a.latest_remarks %}
+                      <div>{{ a.latest_remarks }}</div>
+                      <div class="text-muted">{{ a.responded_at|date:"M d, H:i" }}{% if a.responding_officer %} · {{ a.responding_officer.display_name }}{% endif %}</div>
+                    {% else %}
+                      <span class="text-muted">Awaiting office check</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No active AO offices received assignments for this report.</p>
+      {% endif %}
+
+      {% if all_ao_responses %}
+        <div class="pt-3 border-top" style="border-color: var(--findit-border) !important;">
+          <h3 class="h6 mb-2">Full AO Response Log ({{ all_ao_responses|length }})</h3>
+          <div class="table-responsive">
+            <table class="table findit-table table-sm">
+              <thead>
+                <tr>
+                  <th>Office</th>
+                  <th>Decision</th>
+                  <th>Remarks &amp; Custody Note</th>
+                  <th>Recorded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in all_ao_responses %}
+                  <tr>
+                    <td class="small fw-semibold">{{ r.assignment.ao_office.name }}</td>
+                    <td>{% include "components/status_badge.html" with status=r.status label=r.get_status_display %}</td>
+                    <td class="small">
+                      <div>{{ r.remarks }}</div>
+                      {% if r.storage_note %}<div class="text-muted">Custody: {{ r.storage_note }}</div>{% endif %}
+                    </td>
+                    <td class="small text-muted num-tabular">{{ r.created_at|date:"M d, H:i" }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if linked_claims %}
+      <div class="findit-surface p-4 mb-4">
+        <h2 class="h6 mb-3">Linked Ownership Claims &amp; Handovers</h2>
+        <div class="table-responsive">
+          <table class="table findit-table">
+            <thead>
+              <tr>
+                <th>Claim Ref</th>
+                <th>Found Item</th>
+                <th>Status</th>
+                <th>Handover</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in linked_claims %}
+                <tr>
+                  <td class="font-mono small">{{ c.claim_reference }}</td>
+                  <td class="small fw-semibold">{{ c.found_report.reference_code }} · {{ c.found_report.title }}</td>
+                  <td>{% include "components/status_badge.html" with status=c.status label=c.get_status_display %}</td>
+                  <td class="small">
+                    {% if c.handover %}
+                      <a href="{% url 'handovers:detail' c.handover.pk %}" class="text-decoration-none font-mono">{{ c.handover.handover_reference }}</a>
+                      ({{ c.handover.get_status_display }})
+                    {% else %}
+                      <span class="text-muted">Not created</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end"><a href="{% url 'claims:claim_detail' c.pk %}" class="btn btn-sm btn-findit-outline">Open Claim</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h6 mb-0">CCTV Investigation (Campus Security)</h2>
+          <div class="small text-muted">{{ cctv_reason }}</div>
+        </div>
+        {% if cctv_eligible %}
+          <a href="{% url 'security_management:user_request_cctv' report.pk %}" class="btn btn-findit-teal btn-sm">
+            Request CCTV Investigation
+          </a>
+        {% endif %}
+      </div>
+
+      {% if campus_security_offices %}
+        <div class="findit-surface-muted p-3 mb-3 small">
+          <strong>Campus Security Desks:</strong>
+          {% for sec in campus_security_offices %}
+            {{ sec.name }} ({{ sec.location_details }}{% if sec.operating_hours %} · {{ sec.operating_hours }}{% endif %}){% if not forloop.last %}; {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% for req in cctv_requests %}
+        <div class="p-3 border rounded mb-3" style="border-color: var(--findit-border) !important;">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div class="fw-semibold font-mono small">{{ req.request_reference }} · {{ req.security_office.name }}</div>
+            {% include "components/status_badge.html" with status=req.status label=req.get_status_display %}
+          </div>
+          <div class="small text-muted mb-2">
+            Zone: {{ req.cctv_location }} · Window: {{ req.time_range_start|date:"M d, H:i" }} – {{ req.time_range_end|date:"M d, H:i" }}
+          </div>
+          {% if req.rejection_reason %}
+            <div class="small text-danger mb-2"><strong>Rejection Reason:</strong> {{ req.rejection_reason }}</div>
+          {% endif %}
+          {% if req.investigation %}
+            {% if req.investigation.findings_summary %}
+              <div class="small mb-2"><strong>Official Findings:</strong> {{ req.investigation.findings_summary }}</div>
+            {% endif %}
+            <ul class="findit-timeline mt-2">
+              {% for upd in req.investigation.updates.all %}
+                {% if upd.is_visible_to_user %}
+                  <li class="findit-timeline-item">
+                    <span class="findit-timeline-marker tone-teal"></span>
+                    <div class="small fw-semibold">{{ upd.get_status_snapshot_display }} — {{ upd.message }}</div>
+                    <div class="small text-muted">{{ upd.created_at|date:"M d, Y H:i" }}</div>
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No CCTV investigation requested for this report yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Chronological Report Timeline</h2>
+      <ul class="findit-timeline">
+        {% for ev in timeline %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker tone-{{ ev.tone|default:'neutral' }}"></span>
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+              <div class="small fw-semibold">{{ ev.title }}</div>
+              <div class="small text-muted num-tabular">{{ ev.timestamp|date:"M d, Y H:i" }}</div>
+            </div>
+            <div class="small text-muted">{{ ev.detail }}</div>
+            {% if ev.actor %}<div class="small text-muted">Actor: {{ ev.actor }}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-1">Smart Match Suggestions</h2>
+      <p class="small text-muted mb-3">Found items on {{ report.campus.name }} matching your report.</p>
+      {% for m in smart_matches %}
+        <div class="py-3 border-bottom" style="border-color: var(--findit-border) !important;">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="item-thumb-sm">
+              {% if m.found_report.image %}
+                <img src="{% url 'protected_media' m.found_report.image.name %}" alt="{{ m.found_report.title }}">
+              {% else %}
+                <i class="bi {{ m.found_report.category.icon_name|default:'bi-box-seam' }} fs-5"></i>
+              {% endif %}
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center gap-1">
+                <span class="small font-mono text-muted">{{ m.found_report.reference_code }}</span>
+                <span class="small fw-bold num-tabular" style="color: var(--findit-teal);">{{ m.score }}%</span>
+              </div>
+              <div class="fw-semibold small text-truncate">{{ m.found_report.title }}</div>
+              <div class="meta-line">
+                <span>{{ m.found_report.building }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ m.found_report.found_date|date:"M d" }}</span>
+              </div>
+            </div>
+          </div>
+
+          {% if m.factor_breakdown %}
+            <div class="mb-2">
+              {% for f in m.factor_breakdown %}
+                <div class="mb-1">
+                  <div class="d-flex justify-content-between" style="font-size: 0.74rem; color: var(--findit-muted);">
+                    <span>{{ f.label }}</span>
+                    <span class="num-tabular">{{ f.points }}/{{ f.max_points }}</span>
+                  </div>
+                  <div class="factor-bar-track">
+                    <div class="factor-bar-fill" style="width: {% widthratio f.points f.max_points 100 %}%;"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <a href="{% url 'reports:found_detail' m.found_report.pk %}" class="btn btn-sm btn-findit-outline w-100 mt-1">Inspect Found Item</a>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No high-confidence matches yet in {{ report.campus.name }}.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const statusUrl = "{% url 'reports:lost_status_json' report.pk %}";
+    let currentSignature = "{{ status_signature|escapejs }}";
+    async function checkForUpdate() {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(statusUrl, {
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          credentials: "same-origin"
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.signature && currentSignature && data.signature !== currentSignature) {
+          window.location.reload();
+        }
+      } catch (_) {}
+    }
+    window.setInterval(checkForUpdate, 12000);
+  })();
+</script>
+{% endblock %}

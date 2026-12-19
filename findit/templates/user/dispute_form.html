@@ -1,0 +1,24 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Submit Dispute · FindIt{% endblock %}
+{% block page_title %}Report Suspicious Activity or Dispute{% endblock %}
+{% block page_subtitle %}Escalate questionable claims, listings, or interactions to Campus Administrators{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4">
+      <form method="post" data-loading-btn>
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-findit-primary">Submit Dispute</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

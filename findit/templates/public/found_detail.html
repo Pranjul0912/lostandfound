@@ -1,0 +1,99 @@
+{% extends "base/public_base.html" %}
+{% block title %}{{ found.title }} · FindIt{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{% url 'public:browse_found' %}" class="small text-decoration-none fw-semibold" style="color: var(--findit-muted);">
+      &larr; Back to Found Items
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="findit-surface overflow-hidden mb-3">
+        <div class="item-media-frame" style="aspect-ratio: 16 / 10; border-radius: 0;">
+          {% if found.image %}
+            <img src="{% url 'protected_media' found.image.name %}" alt="{{ found.title }}">
+          {% else %}
+            <i class="bi {{ found.category.icon_name|default:'bi-box-seam' }} fs-1"></i>
+            <span class="small">No photo uploaded for this item</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if found.secondary_image %}
+        <div class="findit-surface overflow-hidden" style="max-width: 280px;">
+          <div class="item-media-frame" style="border-radius: 0;">
+            <img src="{% url 'protected_media' found.secondary_image.name %}" alt="{{ found.title }} additional angle">
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+      <div class="findit-surface p-4">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <span class="small font-mono" style="color: var(--findit-muted);">{{ found.reference_code }}</span>
+          {% include "components/status_badge.html" with status=found.status label=found.get_status_display %}
+        </div>
+
+        <h1 class="h4 mb-2">{{ found.title }}</h1>
+        <div class="meta-line mb-3">
+          <span>{{ found.category.name }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ found.campus.name }}</span>
+          {% if found.is_demo %}
+            <span aria-hidden="true">·</span>
+            <span class="sample-flag">Sample Record</span>
+          {% endif %}
+        </div>
+
+        <p class="small mb-3" style="color: var(--findit-muted);">{{ found.description }}</p>
+
+        <dl class="row g-2 small border-top pt-3 mb-3" style="border-color: var(--findit-border) !important;">
+          <dt class="col-5 text-muted fw-normal">Found Date</dt>
+          <dd class="col-7 mb-0 fw-semibold num-tabular">{{ found.found_date|date:"M d, Y" }}</dd>
+
+          <dt class="col-5 text-muted fw-normal">Location Found</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ found.building }}{% if found.specific_location %} · {{ found.specific_location }}{% endif %}</dd>
+
+          {% if found.color or found.brand %}
+            <dt class="col-5 text-muted fw-normal">Colour / Brand</dt>
+            <dd class="col-7 mb-0 fw-semibold">{{ found.color|default:"Unspecified" }} / {{ found.brand|default:"Unspecified" }}</dd>
+          {% endif %}
+
+          <dt class="col-5 text-muted fw-normal">Current Custody</dt>
+          <dd class="col-7 mb-0 fw-semibold">{{ found.current_storage_location }}</dd>
+        </dl>
+
+        {% if custody_office %}
+          <div class="findit-surface-muted p-3 mb-3 small">
+            <div class="fw-semibold" style="color: var(--findit-navy);">{{ custody_office.name }}</div>
+            <div style="color: var(--findit-muted);">
+              {{ custody_office.building }}{% if custody_office.office_room %} · {{ custody_office.office_room }}{% endif %}
+              {% if custody_office.operating_hours %} · {{ custody_office.operating_hours }}{% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+          {% if same_campus_user %}
+            <a href="{% url 'reports:found_detail' found.pk %}" class="btn btn-findit-primary w-100">Claim or Contact Finder</a>
+          {% else %}
+            <div class="small text-muted border rounded p-2 text-center">
+              This item belongs to {{ found.campus.name }} ({{ found.campus.code }}). Claims are scoped to campus members.
+            </div>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'accounts:login' %}?next={% url 'reports:found_detail' found.pk %}" class="btn btn-findit-primary w-100">Sign In to Claim Item</a>
+        {% endif %}
+
+        <div class="small mt-3 pt-3 border-top" style="border-color: var(--findit-border) !important; color: var(--findit-muted);">
+          Finder identity and private verification answers are hidden until ownership is verified.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

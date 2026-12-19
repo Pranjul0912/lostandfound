@@ -1,0 +1,45 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Request CCTV Investigation · FindIt{% endblock %}
+{% block page_title %}Request CCTV Investigation{% endblock %}
+{% block page_subtitle %}Manual escalation to Campus Security for {{ lost_report.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="findit-surface p-4 p-md-5">
+      <div class="mb-4 pb-3 border-bottom" style="border-color: var(--findit-border) !important;">
+        <div class="meta-line mb-1">
+          <span class="font-mono">{{ lost_report.reference_code }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ lost_report.campus.name }}</span>
+        </div>
+        <h2 class="h5 mb-1">{{ lost_report.title }}</h2>
+        <p class="small text-muted mb-0">
+          AO office checks have expired or completed without locating this item. Specify the exact building corridor/gate and timeframe so Campus Security can review camera feeds confidentially.
+        </p>
+      </div>
+
+      <form method="post" data-loading-btn novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small">{{ form.non_field_errors|striptags }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'reports:lost_detail' lost_report.pk %}" class="btn btn-findit-outline">Cancel</a>
+          <button type="submit" class="btn btn-findit-teal">Confirm &amp; Submit CCTV Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

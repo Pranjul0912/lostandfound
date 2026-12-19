@@ -1,0 +1,86 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ conversation.subject }} · Messages{% endblock %}
+{% block page_title %}{{ conversation.subject }}{% endblock %}
+{% block page_subtitle %}Private conversation with {% for u in other_participants %}{{ u.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'messaging:inbox' %}" class="btn btn-findit-outline btn-sm">Back to Inbox</a>
+{% endblock %}
+
+{% block content %}
+<div class="findit-surface-muted p-3 mb-3 small text-muted">
+  Arrange handovers during daytime hours at an official campus Administrative Office or staffed Security counter.
+</div>
+
+<div class="findit-surface p-4">
+  <div id="chatMessagesBox" class="chat-messages-box mb-3" data-poll-url="{% url 'messaging:poll_json' conversation.pk %}">
+    {% for msg in page_obj %}
+      <div class="chat-bubble {% if msg.sender_id == user.id %}chat-bubble-self{% else %}chat-bubble-other{% endif %}" data-msg-id="{{ msg.pk }}">
+        <div class="small fw-semibold mb-1" style="opacity: 0.85;">{{ msg.sender.display_name }}</div>
+        <div>{{ msg.body|linebreaksbr }}</div>
+        <div class="small mt-1 text-end" style="font-size: 0.72rem; opacity: 0.75;">{{ msg.created_at|date:"M d, H:i" }}</div>
+      </div>
+    {% empty %}
+      <div class="text-center small text-muted py-4">No messages yet. Start the conversation below.</div>
+    {% endfor %}
+  </div>
+
+  <form method="post" class="d-flex gap-2 align-items-end">
+    {% csrf_token %}
+    <div class="flex-grow-1">
+      {{ form.body }}
+    </div>
+    <button type="submit" class="btn btn-findit-primary px-4">Send</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.getElementById("chatMessagesBox");
+  if (!box) return;
+  box.scrollTop = box.scrollHeight;
+  const pollUrl = box.dataset.pollUrl;
+
+  const getLastId = () => {
+    const items = box.querySelectorAll("[data-msg-id]");
+    return items.length ? items[items.length - 1].dataset.msgId : "0";
+  };
+
+  setInterval(async () => {
+    try {
+      const resp = await fetch(`${pollUrl}?after_id=${encodeURIComponent(getLastId())}`, {
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.messages && data.messages.length) {
+        data.messages.forEach((m) => {
+          if (box.querySelector(`[data-msg-id="${m.id}"]`)) return;
+          const wrap = document.createElement("div");
+          wrap.className = `chat-bubble ${m.is_self ? "chat-bubble-self" : "chat-bubble-other"}`;
+          wrap.dataset.msgId = m.id;
+          const author = document.createElement("div");
+          author.className = "small fw-semibold mb-1";
+          author.style.opacity = "0.85";
+          author.textContent = m.sender_name;
+          const body = document.createElement("div");
+          body.textContent = m.body;
+          const ts = document.createElement("div");
+          ts.className = "small mt-1 text-end";
+          ts.style.fontSize = "0.72rem";
+          ts.style.opacity = "0.75";
+          ts.textContent = m.created_at;
+          wrap.append(author, body, ts);
+          box.appendChild(wrap);
+        });
+        box.scrollTop = box.scrollHeight;
+      }
+    } catch (e) {
+      // ignore transient network errors
+    }
+  }, 5000);
+});
+</script>
+{% endblock %}

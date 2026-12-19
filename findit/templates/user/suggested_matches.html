@@ -1,0 +1,79 @@
+{% extends "base/portal_base.html" %}
+{% block title %}My Matches · FindIt{% endblock %}
+{% block page_title %}My Matches{% endblock %}
+{% block page_subtitle %}Found items scored against your open lost reports{% endblock %}
+
+{% block content %}
+{% if match_groups %}
+  {% for group in match_groups %}
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <div class="meta-line">
+            <span class="font-mono">{{ group.lost_report.reference_code }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ group.lost_report.category.name }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ group.lost_report.building }}</span>
+          </div>
+          <h2 class="h6 mb-0">{{ group.lost_report.title }}</h2>
+        </div>
+        <a href="{% url 'reports:lost_detail' group.lost_report.pk %}" class="btn btn-sm btn-findit-outline">Open Lost Report</a>
+      </div>
+
+      {% if group.matches %}
+        <div class="row g-3">
+          {% for m in group.matches %}
+            <div class="col-md-6">
+              <div class="p-3 border rounded h-100 d-flex flex-column justify-content-between" style="border-color: var(--findit-border) !important;">
+                <div>
+                  <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="item-thumb-sm">
+                      {% if m.found_report.image %}
+                        <img src="{% url 'protected_media' m.found_report.image.name %}" alt="{{ m.found_report.title }}">
+                      {% else %}
+                        <i class="bi {{ m.found_report.category.icon_name|default:'bi-box-seam' }} fs-5"></i>
+                      {% endif %}
+                    </div>
+                    <div class="min-w-0 flex-grow-1">
+                      <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="small font-mono text-muted">{{ m.found_report.reference_code }}</span>
+                        <span class="fw-bold small num-tabular" style="color: var(--findit-teal);">{{ m.score }}% match</span>
+                      </div>
+                      <div class="fw-semibold text-truncate">{{ m.found_report.title }}</div>
+                      <div class="small text-muted text-truncate">{{ m.found_report.building }} · {{ m.found_report.found_date|date:"M d, Y" }}</div>
+                    </div>
+                  </div>
+
+                  {% if m.factor_breakdown %}
+                    <div class="mb-3">
+                      {% for f in m.factor_breakdown %}
+                        <div class="mb-2">
+                          <div class="d-flex justify-content-between small" style="font-size: 0.74rem;">
+                            <span><strong>{{ f.label }}</strong> — <span class="text-muted">{{ f.detail }}</span></span>
+                            <span class="num-tabular fw-semibold">{{ f.points }}/{{ f.max_points }}</span>
+                          </div>
+                          <div class="factor-bar-track mt-1">
+                            <div class="factor-bar-fill" style="width: {% widthratio f.points f.max_points 100 %}%;"></div>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <div class="small text-muted mb-3">{{ m.reasons|join:" · " }}</div>
+                  {% endif %}
+                </div>
+                <a href="{% url 'reports:found_detail' m.found_report.pk %}" class="btn btn-sm btn-findit-primary">Inspect &amp; Claim</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No matching found items scored above threshold for this report yet.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-stars" title="No open lost reports to match" description="Report a lost item to activate automated weighted match suggestions." cta_url="/portal/lost/new/" cta_label="Report Lost Item" %}
+{% endif %}
+{% endblock %}

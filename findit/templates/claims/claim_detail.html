@@ -1,0 +1,114 @@
+{% extends "base/portal_base.html" %}
+{% block title %}{{ claim.claim_reference }} · Ownership Claim{% endblock %}
+{% block page_title %}Ownership Claim {{ claim.claim_reference }}{% endblock %}
+{% block page_subtitle %}{{ claim.found_report.reference_code }} · {{ claim.found_report.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="findit-surface p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+          <div class="meta-line mb-1">
+            <span class="font-mono">{{ claim.claim_reference }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ claim.campus.name }}</span>
+            <span aria-hidden="true">·</span>
+            <span>Submitted {{ claim.created_at|date:"M d, Y H:i" }}</span>
+          </div>
+          <div class="small text-muted">Claimant: <strong>{{ claim.claimant.display_name }}</strong></div>
+          {% if claim.lost_report %}
+            <div class="small text-muted">Linked Lost Report: <a href="{% url 'reports:lost_detail' claim.lost_report.pk %}" class="font-mono text-decoration-none">{{ claim.lost_report.reference_code }}</a></div>
+          {% endif %}
+        </div>
+        {% include "components/status_badge.html" with status=claim.status label=claim.get_status_display %}
+      </div>
+
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted">Ownership Explanation</div>
+        <p class="mb-0">{{ claim.ownership_explanation }}</p>
+      </div>
+      <div class="findit-surface-muted p-3 mb-3">
+        <div class="small fw-semibold" style="color: var(--findit-navy);">Confidential Private Evidence (Restricted Access)</div>
+        <p class="small mb-0 mt-1">{{ claim.private_evidence }}</p>
+      </div>
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted">Distinctive Identifying Features</div>
+        <p class="mb-0">{{ claim.distinctive_features }}</p>
+      </div>
+      {% if claim.additional_notes %}
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted">Additional Notes</div>
+          <p class="mb-0">{{ claim.additional_notes }}</p>
+        </div>
+      {% endif %}
+      {% if claim.review_reason %}
+        <div class="border-top pt-3 small" style="border-color: var(--findit-border) !important;">
+          <strong>Review Decision Note:</strong> {{ claim.review_reason }}
+          {% if claim.reviewed_by %} · Reviewed by {{ claim.reviewed_by.display_name }}{% endif %}
+        </div>
+      {% endif %}
+
+      {% if handover %}
+        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--findit-border) !important;">
+          <div>
+            <div class="fw-semibold small">Dual-Verified Handover Ready</div>
+            <div class="small font-mono text-muted">{{ handover.handover_reference }} · {{ handover.get_status_display }}</div>
+          </div>
+          <a href="{% url 'handovers:detail' handover.pk %}" class="btn btn-findit-teal btn-sm">Open Handover Verification</a>
+        </div>
+      {% endif %}
+
+      {% if claim.claimant_id == user.id and claim.status in 'PENDING,UNDER_REVIEW' %}
+        <form method="post" action="{% url 'claims:withdraw_claim' claim.pk %}" class="mt-3">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw Claim</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="findit-surface p-4">
+      <h2 class="h6 mb-3">Claim Audit History</h2>
+      <ul class="findit-timeline">
+        {% for h in history %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker {% if h.to_status == 'APPROVED' %}tone-success{% elif h.to_status == 'REJECTED' or h.to_status == 'DISPUTED' %}tone-danger{% else %}tone-active{% endif %}"></span>
+            <div class="small fw-semibold">{{ h.to_status }} {% if h.actor %}by {{ h.actor.display_name }}{% endif %}</div>
+            <div class="small text-muted">{{ h.note }} · <span class="num-tabular">{{ h.created_at|date:"M d, Y H:i" }}</span></div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="findit-surface p-4 mb-4">
+      <h2 class="h6 mb-2">Found Item Summary</h2>
+      <div class="small fw-semibold">{{ claim.found_report.title }}</div>
+      <div class="small text-muted mb-2">{{ claim.found_report.building }} · Custody: {{ claim.found_report.current_storage_location }}</div>
+      <a href="{% url 'reports:found_detail' claim.found_report.pk %}" class="btn btn-sm btn-findit-outline">View Found Item Listing</a>
+    </div>
+
+    {% if can_review and claim.status != 'APPROVED' and claim.status != 'WITHDRAWN' %}
+      <div class="findit-surface p-4">
+        <h2 class="h6 mb-1">Review Ownership Claim</h2>
+        <p class="small text-muted mb-3">Approving generates a time-limited handover verification code for both parties.</p>
+        <form method="post" data-loading-btn novalidate>
+          {% csrf_token %}
+          {% if review_form.non_field_errors %}
+            <div class="alert alert-danger small mb-3" role="alert">{{ review_form.non_field_errors|striptags }}</div>
+          {% endif %}
+          {% for field in review_form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-findit-primary w-100">Submit Review Decision</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

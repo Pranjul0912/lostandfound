@@ -1,0 +1,83 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Submit Ownership Claim · FindIt{% endblock %}
+{% block page_title %}Submit Ownership Claim{% endblock %}
+{% block page_subtitle %}{{ found.reference_code }} · {{ found.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-7">
+    {% if claim_eligibility %}
+      <div class="findit-guidance-bar {% if claim_eligibility.eligible %}tone-teal{% else %}tone-pending{% endif %} mb-4">
+        <div class="fw-semibold small" style="color: var(--findit-navy);">
+          {% if claim_eligibility.eligible %}Eligible for Claim{% else %}Claim Unavailable{% endif %}
+        </div>
+        <div class="small text-muted">{{ claim_eligibility.reason }}</div>
+      </div>
+    {% endif %}
+
+    <div class="findit-surface p-4">
+      <div class="mb-4 pb-3 border-bottom" style="border-color: var(--findit-border) !important;">
+        <div class="meta-line mb-1">
+          <span class="font-mono">{{ found.reference_code }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ found.building }}</span>
+          <span aria-hidden="true">·</span>
+          <span>Found {{ found.found_date|date:"M d, Y" }}</span>
+        </div>
+        <h2 class="h5 mb-1">Verify Ownership</h2>
+        <p class="small text-muted mb-0">
+          Private proof (serial numbers, lock codes, or contents) is visible only to the item custodian and administrators.
+        </p>
+      </div>
+
+      {% if claim_eligibility and not claim_eligibility.eligible %}
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <a href="{% url 'reports:found_detail' found.pk %}" class="btn btn-findit-outline">Back to Item</a>
+          {% if claim_eligibility.existing_claim %}
+            <a href="{% url 'claims:claim_detail' claim_eligibility.existing_claim.pk %}" class="btn btn-findit-primary">
+              View Claim {{ claim_eligibility.existing_claim.claim_reference }}
+            </a>
+          {% endif %}
+        </div>
+      {% else %}
+        <form method="post" data-loading-btn novalidate>
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger mb-3" role="alert">
+              <div class="fw-semibold mb-1 small">
+                <i class="bi bi-exclamation-octagon me-1"></i>Please fix the following errors before submitting:
+              </div>
+              {% if form.non_field_errors %}
+                <ul class="mb-1 small">
+                  {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              <ul class="mb-0 small">
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'reports:found_detail' found.pk %}" class="btn btn-findit-outline">Cancel</a>
+            <button type="submit" class="btn btn-findit-primary">Submit Claim</button>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

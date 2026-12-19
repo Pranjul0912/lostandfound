@@ -1,0 +1,100 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Found Items · FindIt{% endblock %}
+{% block page_title %}Found Items{% endblock %}
+{% block page_subtitle %}Search items turned in across {{ user.campus.name|default:"your campus" }}{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'reports:found_create' %}" class="btn btn-findit-teal btn-sm">Report Found Item</a>
+{% endblock %}
+
+{% block content %}
+<div class="findit-surface p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Item, colour, brand, or building...">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Location</label>
+      <select name="location" class="form-select form-select-sm">
+        <option value="">All Locations</option>
+        {% for loc in locations %}
+          <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.building_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Sort</label>
+      <select name="sort" class="form-select form-select-sm">
+        <option value="-created_at" {% if filters.sort == '-created_at' %}selected{% endif %}>Newest First</option>
+        <option value="-found_date" {% if filters.sort == '-found_date' %}selected{% endif %}>Found Date (Latest)</option>
+        <option value="found_date" {% if filters.sort == 'found_date' %}selected{% endif %}>Found Date (Oldest)</option>
+        <option value="title" {% if filters.sort == 'title' %}selected{% endif %}>Title A–Z</option>
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+      {% if filters.q or filters.category or filters.location or filters.status or filters.date_from %}
+        <a href="{% url 'reports:found_list' %}" class="btn btn-findit-outline btn-sm">Reset</a>
+      {% endif %}
+      <button type="submit" class="btn btn-findit-primary btn-sm px-4">Search</button>
+    </div>
+  </form>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="row g-3">
+    {% for item in page_obj %}
+      <div class="col-sm-6 col-lg-4">
+        <article class="findit-item-card">
+          <div class="item-media-frame">
+            {% if item.image %}
+              <img src="{% url 'protected_media' item.image.name %}" alt="{{ item.title }}" loading="lazy">
+            {% else %}
+              <i class="bi {{ item.category.icon_name|default:'bi-box-seam' }} fs-2"></i>
+              <span class="small">No photo uploaded</span>
+            {% endif %}
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+              <span class="small fw-semibold" style="color: var(--findit-muted);">{{ item.category.name }}</span>
+              {% include "components/status_badge.html" with status=item.status label=item.get_status_display %}
+            </div>
+            <h2 class="h6 mb-1">{{ item.title }}</h2>
+            <div class="meta-line mb-3 flex-grow-1">
+              <span>{{ item.building }}</span>
+              <span aria-hidden="true">·</span>
+              <span class="num-tabular">{{ item.found_date|date:"M d, Y" }}</span>
+              {% if item.is_demo %}
+                <span aria-hidden="true">·</span>
+                <span class="sample-flag">Sample</span>
+              {% endif %}
+            </div>
+            <a href="{% url 'reports:found_detail' item.pk %}" class="btn btn-sm btn-findit-outline w-100">View Details</a>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-box-seam" title="No found items match your filters" description="Try broadening your search criteria or check back shortly." cta_url="/portal/found/" cta_label="Reset Search" %}
+{% endif %}
+{% endblock %}

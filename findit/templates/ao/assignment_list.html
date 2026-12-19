@@ -1,0 +1,107 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Assigned Reports · {{ office.code }}{% endblock %}
+{% block page_title %}AO Assignments — {{ office.name }}{% endblock %}
+{% block page_subtitle %}Filter independent 24-hour assignments by status, category, date, or campus location{% endblock %}
+
+{% block content %}
+<div class="findit-filter-tabs mb-3">
+  <a href="{% url 'ao_management:assignment_list' %}" class="findit-filter-tab {% if not filters.status %}active{% endif %}">
+    All <span class="num-tabular opacity-75">({{ quick_counts.all }})</span>
+  </a>
+  <a href="{% url 'ao_management:assignment_list' %}?status=PENDING" class="findit-filter-tab {% if filters.status == 'PENDING' %}active{% endif %}">
+    Pending <span class="num-tabular opacity-75">({{ quick_counts.pending }})</span>
+  </a>
+  <a href="{% url 'ao_management:assignment_list' %}?status=EXPIRED" class="findit-filter-tab {% if filters.status == 'EXPIRED' %}active{% endif %}">
+    Overdue / Expired <span class="num-tabular opacity-75">({{ quick_counts.expired }})</span>
+  </a>
+  <a href="{% url 'ao_management:assignment_list' %}?status=FOUND" class="findit-filter-tab {% if filters.status == 'FOUND' %}active{% endif %}">
+    Found <span class="num-tabular opacity-75">({{ quick_counts.found }})</span>
+  </a>
+  <a href="{% url 'ao_management:assignment_list' %}?status=NOT_FOUND" class="findit-filter-tab {% if filters.status == 'NOT_FOUND' %}active{% endif %}">
+    Not Found <span class="num-tabular opacity-75">({{ quick_counts.not_found }})</span>
+  </a>
+  <a href="{% url 'ao_management:assignment_list' %}?status=MORE_INFO" class="findit-filter-tab {% if filters.status == 'MORE_INFO' %}active{% endif %}">
+    More Info <span class="num-tabular opacity-75">({{ quick_counts.more_info }})</span>
+  </a>
+</div>
+
+<div class="findit-surface p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Reference, title...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for c in categories %}
+          <option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Location</label>
+      <input type="text" name="location" value="{{ filters.location }}" class="form-control form-control-sm" placeholder="Building...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Lost From</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-findit-primary btn-sm w-100">Go</button>
+    </div>
+  </form>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Item</th>
+            <th>Category</th>
+            <th>Building</th>
+            <th>Deadline (UTC)</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in page_obj %}
+            <tr>
+              <td class="font-mono small">
+                <div>{{ a.lost_report.reference_code }}</div>
+                {% if a.lost_report.is_demo %}<div class="sample-flag">Sample Record</div>{% endif %}
+              </td>
+              <td>
+                <div class="fw-semibold">{{ a.lost_report.title }}</div>
+                <div class="small text-muted">{{ a.lost_report.reporter.display_name }}</div>
+              </td>
+              <td class="small">{{ a.lost_report.category.name }}</td>
+              <td class="small text-muted">{{ a.lost_report.building }}</td>
+              <td class="small num-tabular">{{ a.deadline_at|date:"M d, H:i" }}</td>
+              <td>{% include "components/status_badge.html" with status=a.status label=a.get_status_display %}</td>
+              <td class="text-end"><a href="{% url 'ao_management:assignment_detail' a.pk %}" class="btn btn-sm btn-findit-outline">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-inbox" title="No assignments match filters" description="Try clearing filters to inspect all lost reports assigned to this AO office." cta_url="/ao/assignments/" cta_label="Reset Filters" %}
+{% endif %}
+{% endblock %}

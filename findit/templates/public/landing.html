@@ -1,0 +1,135 @@
+{% extends "base/public_base.html" %}
+{% block title %}FindIt · Search Found Items &amp; Report Lost Property{% endblock %}
+
+{% block content %}
+<section class="findit-hero">
+  <div class="container">
+    <div class="mx-auto text-center" style="max-width: 700px;">
+      <h1 class="findit-hero-title mb-2">Lost something on campus?</h1>
+      <p class="mb-4" style="color: var(--findit-muted); font-size: 1.05rem;">
+        Search items turned in across campus desks or file a missing-item report in seconds.
+      </p>
+
+      <form method="get" action="{% url 'public:landing' %}" class="findit-search-bar mb-3" role="search">
+        <div class="d-flex align-items-center flex-grow-1 min-w-0">
+          <i class="bi bi-search ms-2" style="color: #94A3B8;" aria-hidden="true"></i>
+          <input
+            type="search"
+            name="q"
+            value="{{ search_query }}"
+            class="findit-search-input"
+            placeholder="Search for a lost item..."
+            aria-label="Search for a lost item"
+          >
+        </div>
+        {% if search_query %}
+          <a href="{% url 'public:landing' %}" class="btn btn-sm btn-findit-outline">Clear</a>
+        {% endif %}
+        <button type="submit" class="btn btn-findit-primary px-4">Search</button>
+      </form>
+
+      <div class="d-flex justify-content-center align-items-center flex-wrap gap-2">
+        <a href="{% url 'reports:lost_create' %}" class="btn btn-findit-primary">Report Lost Item</a>
+        <a href="{% url 'reports:found_create' %}" class="btn btn-findit-outline">Report Found Item</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+      <div>
+        {% if search_query %}
+          <h2 class="h4 mb-1">Results for "{{ search_query }}"</h2>
+          <p class="small mb-0" style="color: var(--findit-muted);">{{ total_matching }} matching found item{{ total_matching|pluralize }} available</p>
+        {% else %}
+          <h2 class="h4 mb-1">Recently Found Items</h2>
+          <p class="small mb-0" style="color: var(--findit-muted);">Items currently logged with campus finders and offices.</p>
+        {% endif %}
+      </div>
+      <a href="{% url 'public:browse_found' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="small fw-semibold text-decoration-none" style="color: var(--findit-royal);">
+        Browse all items &rarr;
+      </a>
+    </div>
+
+    {% if recent_found %}
+      <div class="row g-3">
+        {% for item in recent_found %}
+          <div class="col-sm-6 col-lg-4">
+            <article class="findit-item-card">
+              <div class="item-media-frame">
+                {% if item.image %}
+                  <img src="{% url 'protected_media' item.image.name %}" alt="{{ item.title }}" loading="lazy">
+                {% else %}
+                  <i class="bi {{ item.category.icon_name|default:'bi-box-seam' }} fs-2"></i>
+                  <span class="small">No photo uploaded</span>
+                {% endif %}
+              </div>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <span class="small fw-semibold" style="color: var(--findit-muted);">{{ item.category.name }}</span>
+                  {% include "components/status_badge.html" with status=item.status label=item.get_status_display %}
+                </div>
+                <h3 class="h6 mb-1">{{ item.title }}</h3>
+                <div class="meta-line mb-3 flex-grow-1">
+                  <span>{{ item.building }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ item.campus.code }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="num-tabular">{{ item.found_date|date:"M d, Y" }}</span>
+                  {% if item.is_demo %}
+                    <span aria-hidden="true">·</span>
+                    <span class="sample-flag">Sample</span>
+                  {% endif %}
+                </div>
+                <a href="{% url 'public:found_detail' item.pk %}" class="btn btn-sm btn-findit-outline w-100">View Details</a>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% if search_query %}
+        {% include "components/empty_state.html" with icon="bi-search" title="No found items matched your search" description="Try a broader keyword or file a lost item report so campus offices can check for it." cta_url="/portal/lost/new/" cta_label="Report Lost Item" %}
+      {% else %}
+        {% include "components/empty_state.html" with icon="bi-box-seam" title="No found items listed right now" description="When someone turns in or reports a found item on campus, it will appear here." cta_url="/portal/lost/new/" cta_label="Report Lost Item" %}
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<section class="py-4 bg-white border-top" style="border-color: var(--findit-border) !important;">
+  <div class="container py-2">
+    <h2 class="h5 mb-3">How It Works</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="findit-surface-muted p-3 h-100">
+          <div class="small fw-bold mb-1" style="color: var(--findit-royal);">1. Search or report</div>
+          <p class="small mb-0" style="color: var(--findit-muted);">Look through found listings or submit a lost item report with location and time.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="findit-surface-muted p-3 h-100">
+          <div class="small fw-bold mb-1" style="color: var(--findit-royal);">2. Campus office check</div>
+          <p class="small mb-0" style="color: var(--findit-muted);">Responsible campus desks check custody logs and alert you if a match appears.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="findit-surface-muted p-3 h-100">
+          <div class="small fw-bold mb-1" style="color: var(--findit-teal);">3. Verify and recover</div>
+          <p class="small mb-0" style="color: var(--findit-muted);">Confirm ownership privately and complete a verified pickup at the campus desk.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="findit-surface-muted p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div class="small" style="color: var(--findit-muted);">
+        <strong style="color: var(--findit-navy);">Privacy protected:</strong>
+        Personal phone numbers, emails, and private ownership proofs are hidden from public listings and shared only after verified claims.
+      </div>
+      <a href="{% url 'public:privacy' %}" class="small fw-semibold text-decoration-none shrink-0" style="color: var(--findit-royal);">Privacy details &rarr;</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

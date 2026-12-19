@@ -1,0 +1,214 @@
+{% extends "base/portal_base.html" %}
+{% block title %}Security Dashboard · FindIt{% endblock %}
+{% block page_title %}{{ office.name }} ({{ office.code }}){% endblock %}
+{% block page_subtitle %}{{ office.campus.name }} · CCTV investigation queue{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'security_management:request_list' %}?status=PENDING_REVIEW" class="btn btn-findit-teal btn-sm">Review Pending ({{ stats.pending_review }})</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Pending Review</div>
+      <div class="findit-kpi-value" style="color: #D97706;">{{ stats.pending_review }}</div>
+      <div class="findit-kpi-note">{{ stats.total }} total requests</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Active Cases</div>
+      <div class="findit-kpi-value" style="color: var(--findit-royal);">{{ stats.active_investigations }}</div>
+      <div class="findit-kpi-note">{{ stats.accepted }} accepted</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Completed</div>
+      <div class="findit-kpi-value" style="color: var(--findit-teal);">{{ stats.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="findit-kpi-card">
+      <div class="findit-kpi-label">Rejected</div>
+      <div class="findit-kpi-value" style="color: #DC2626;">{{ stats.rejected }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="findit-surface mb-4 overflow-hidden">
+      <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--findit-border) !important;">
+        <h2 class="h6 mb-0">Pending Review</h2>
+        <a href="{% url 'security_management:request_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--findit-royal);">All requests &rarr;</a>
+      </div>
+      {% if pending_requests %}
+        <div class="table-responsive">
+          <table class="table findit-table">
+            <thead>
+              <tr>
+                <th>CCTV Ref</th>
+                <th>Lost Item</th>
+                <th>Zone &amp; Timeframe</th>
+                <th>Submitted</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in pending_requests %}
+                <tr>
+                  <td class="font-mono small">{{ req.request_reference }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ req.lost_report.title }}</div>
+                    <div class="small font-mono text-muted">{{ req.lost_report.reference_code }}</div>
+                  </td>
+                  <td class="small text-muted">
+                    <div>{{ req.cctv_location }}</div>
+                    <div class="num-tabular">{{ req.time_range_start|date:"M d, H:i" }} – {{ req.time_range_end|date:"H:i" }}</div>
+                  </td>
+                  <td class="small num-tabular">{{ req.created_at|date:"M d, H:i" }}</td>
+                  <td class="text-end"><a href="{% url 'security_management:request_detail' req.pk %}" class="btn btn-sm btn-findit-primary">Review</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4">
+          {% include "components/empty_state.html" with icon="bi-shield-check" title="No pending CCTV requests" description="New CCTV requests will appear here for review." %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="findit-surface mb-4 overflow-hidden">
+      <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center" style="border-color: var(--findit-border) !important;">
+        <h2 class="h6 mb-0">Active Investigations</h2>
+        <a href="{% url 'security_management:request_list' %}?status=ACTIVE" class="small text-decoration-none fw-semibold" style="color: var(--findit-royal);">Active queue &rarr;</a>
+      </div>
+      {% if active_cases %}
+        <div class="table-responsive">
+          <table class="table findit-table">
+            <thead>
+              <tr>
+                <th>CCTV Ref</th>
+                <th>Item &amp; Zone</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in active_cases %}
+                <tr>
+                  <td class="font-mono small">{{ req.request_reference }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ req.lost_report.title }}</div>
+                    <div class="small text-muted">{{ req.cctv_location }}</div>
+                  </td>
+                  <td>{% include "components/status_badge.html" with status=req.status label=req.get_status_display %}</td>
+                  <td class="text-end"><a href="{% url 'security_management:request_detail' req.pk %}" class="btn btn-sm btn-findit-outline">Update</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small text-muted p-3 mb-0">No active investigations currently open.</p>
+      {% endif %}
+    </div>
+
+    {% if eligible_campus_reports %}
+      <div class="findit-surface overflow-hidden">
+        <div class="px-3 py-3 border-bottom" style="border-color: var(--findit-border) !important;">
+          <h2 class="h6 mb-0">AO-Expired Campus Reports ({{ office.campus.code }})</h2>
+        </div>
+        <div class="table-responsive">
+          <table class="table findit-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Building</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lr in eligible_campus_reports %}
+                <tr>
+                  <td class="font-mono small">{{ lr.reference_code }}</td>
+                  <td class="small fw-semibold">{{ lr.title }}</td>
+                  <td class="small text-muted">{{ lr.category.name }}</td>
+                  <td class="small text-muted">{{ lr.building }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="findit-surface p-3 mb-4">
+      <h2 class="h6 mb-2">Security Desk</h2>
+      <div class="fw-semibold small">{{ office.name }} <span class="font-mono text-muted">({{ office.code }})</span></div>
+      <div class="small text-muted mt-1">{{ office.location_details }}</div>
+      {% if office.operating_hours %}
+        <div class="small text-muted mt-1">{{ office.operating_hours }}</div>
+      {% endif %}
+      {% if profile %}
+        <div class="small mt-2 pt-2 border-top text-muted" style="border-color: var(--findit-border) !important;">
+          Badge: <span class="font-mono">{{ profile.badge_number }}</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="findit-surface p-3 mb-4">
+      <h2 class="h6 mb-3">Queue Overview</h2>
+      <canvas id="secChart" height="200"></canvas>
+    </div>
+
+    <div class="findit-surface p-3">
+      <h2 class="h6 mb-3">Recent Log Entries</h2>
+      <ul class="findit-timeline">
+        {% for upd in recent_updates %}
+          <li class="findit-timeline-item">
+            <span class="findit-timeline-marker tone-teal"></span>
+            <div class="small fw-semibold">{{ upd.investigation.cctv_request.request_reference }} · {{ upd.get_status_snapshot_display }}</div>
+            <div class="small text-muted">{{ upd.message|truncatechars:85 }}</div>
+          </li>
+        {% empty %}
+          <li class="small text-muted">No investigation log entries yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ctx = document.getElementById("secChart");
+  if (!ctx || typeof Chart === "undefined") return;
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Pending", "Active", "Completed", "Rejected"],
+      datasets: [{
+        label: "Requests",
+        data: [{{ stats.pending_review }}, {{ stats.active_investigations }}, {{ stats.completed }}, {{ stats.rejected }}],
+        backgroundColor: ["#F59E0B", "#2557D6", "#0D9488", "#DC2626"],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      animation: { duration: 160 },
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+});
+</script>
+{% endblock %}

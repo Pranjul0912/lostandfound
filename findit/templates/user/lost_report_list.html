@@ -1,0 +1,103 @@
+{% extends "base/portal_base.html" %}
+{% block title %}My Lost Reports · FindIt{% endblock %}
+{% block page_title %}My Lost Item Reports{% endblock %}
+{% block page_subtitle %}Track AO office responses, 24-hour deadlines, and CCTV investigations{% endblock %}
+
+{% block topbar_action %}
+  <a href="{% url 'reports:lost_create' %}" class="btn btn-findit-primary btn-sm">Report Lost Item</a>
+{% endblock %}
+
+{% block content %}
+<div class="findit-surface p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Reference, title, or building...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Category</label>
+      <select name="category" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-findit-primary btn-sm w-100">Filter</button>
+      <a href="{% url 'reports:lost_list' %}" class="btn btn-findit-outline btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table align-middle">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Item</th>
+            <th>Category</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>AO Distribution</th>
+            <th>Responses</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj %}
+            <tr>
+              <td class="font-mono small text-nowrap">
+                <div>{{ item.reference_code }}</div>
+                {% if item.is_demo %}<div class="sample-flag">Sample Record</div>{% endif %}
+              </td>
+              <td>
+                <div class="fw-semibold">{{ item.title }}</div>
+                <div class="meta-line">
+                  <span>{{ item.building }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Lost {{ item.lost_date|date:"M d, Y" }}</span>
+                </div>
+              </td>
+              <td class="small">{{ item.category.name }}</td>
+              <td class="small num-tabular text-nowrap">{{ item.created_at|date:"M d, Y" }}</td>
+              <td>{% include "components/status_badge.html" with status=item.status label=item.get_status_display %}</td>
+              <td>
+                {% if item.ao_total_count == 0 %}
+                  <span class="status-tag status-pending">No Active AO</span>
+                {% elif item.ao_found_count > 0 %}
+                  <span class="status-tag status-success">Located by AO</span>
+                {% elif item.ao_pending_count > 0 %}
+                  <span class="status-tag status-active">Distributed ({{ item.ao_total_count }})</span>
+                {% elif item.status == 'AO_EXPIRED' %}
+                  <span class="status-tag status-danger">Window Expired</span>
+                {% else %}
+                  <span class="status-tag status-teal">Reviewed ({{ item.ao_total_count }})</span>
+                {% endif %}
+              </td>
+              <td class="small num-tabular text-nowrap">{{ item.ao_responded_count }} / {{ item.ao_total_count }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'reports:lost_detail' item.pk %}" class="btn btn-sm btn-findit-outline">Trace</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-search" title="No lost item reports found" description="Create a new lost item report to distribute it across campus AO offices." cta_url="/portal/lost/new/" cta_label="Report Lost Item" %}
+{% endif %}
+{% endblock %}

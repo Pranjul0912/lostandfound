@@ -1,0 +1,49 @@
+{% extends "base/portal_base.html" %}
+{% block title %}CCTV Tracking · FindIt{% endblock %}
+{% block page_title %}CCTV Investigation Requests{% endblock %}
+{% block page_subtitle %}Track Campus Security review status, camera windows, and official findings{% endblock %}
+
+{% block content %}
+{% if page_obj.object_list %}
+  <div class="findit-surface overflow-hidden">
+    <div class="table-responsive">
+      <table class="table findit-table">
+        <thead>
+          <tr>
+            <th>CCTV Ref</th>
+            <th>Lost Report</th>
+            <th>Security Office</th>
+            <th>Camera Zone &amp; Window</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in page_obj %}
+            <tr>
+              <td class="font-mono small">{{ r.request_reference }}</td>
+              <td>
+                <div class="fw-semibold">{{ r.lost_report.title }}</div>
+                <div class="small font-mono text-muted">{{ r.lost_report.reference_code }}</div>
+              </td>
+              <td class="small">
+                <div>{{ r.security_office.name }}</div>
+                <div class="text-muted">{{ r.security_office.location_details }}</div>
+              </td>
+              <td class="small text-muted">
+                <div>{{ r.cctv_location }}</div>
+                <div class="num-tabular">{{ r.time_range_start|date:"M d, H:i" }} – {{ r.time_range_end|date:"H:i" }}</div>
+              </td>
+              <td>{% include "components/status_badge.html" with status=r.status label=r.get_status_display %}</td>
+              <td class="text-end"><a href="{% url 'reports:lost_detail' r.lost_report.pk %}" class="btn btn-sm btn-findit-outline">Trace Report</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/pagination.html" with page_obj=page_obj %}
+{% else %}
+  {% include "components/empty_state.html" with icon="bi-camera-video" title="No CCTV requests submitted" description="You can request a CCTV investigation from any lost report once the 24-hour AO window completes unresolved." %}
+{% endif %}
+{% endblock %}
